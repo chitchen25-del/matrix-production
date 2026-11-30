@@ -627,7 +627,7 @@ const SUPABASE_ANON_KEY = "sb_publishable_ZVnaPefnAgf4KfrBFkCmzw_3GfhiAnY";
    on the Admin screen so it can be read out over the phone.
    BUMP THIS on every deploy — and version.txt is generated from it by the
    build, so bumping it here is the only place it needs doing. */
-const APP_VERSION = "2026-11-30.6";
+const APP_VERSION = "2026-11-30.7";
 
 // Single place the Supabase client is built, so the version header can't be
 // applied to the sign-in path and forgotten on the auto-reconnect path.
@@ -4078,7 +4078,7 @@ function PhotoCaseDetail({ c, data, onTake }) {
         <span style={{ fontSize: 19, fontWeight: 700 }}>Case {c.caseNum}</span>
         {c.photo && c.photo.pending && <span data-photo-pending-note={c.caseNum} style={{ fontSize: 13, fontWeight: 600, color: NL.RED }}>Photo not sent yet — on this phone, it sends itself</span>}
         {c.extras && <span data-pr-extras={c.caseNum} style={{ fontSize: 13.5, color: NL.INK }}>{c.extras.map(x => `${Number(x.qty).toLocaleString("en-GB")} × ${x.label}`).join(" · ")}</span>}
-        <span style={{ fontSize: 14, color: (PR_STATE[c.state] || PR_STATE.nophoto).ink, fontWeight: 600 }}>{c.extras ? (c.photo ? (c.weightOk ? "✓ Photo kept and weighed — no box labels to read" : "Photo kept — weigh it") : "Needs a photo — no box labels to read, the photo is the record") : c.state === "right" ? (ck && ck.state === "hidden" ? `✓ ${ck.seen} of ${ck.held} labels read — the weight says the rest are there` : `✓ ${c.held} labels — right for the order, the same as the system`) : reading ? "Reading the labels…" : c.state === "nophoto" ? "No photo yet" : c.state === "retake" ? c.whyText : c.state === "weight" ? "Photo right — the weight needs you" : c.state === "unread" ? "Photo not read yet" : "The photo and the system disagree"}</span>
+        <span style={{ fontSize: 14, color: (PR_STATE[c.state] || PR_STATE.nophoto).ink, fontWeight: 600 }}>{c.weighOnly ? (c.weightOk ? "✓ Reel case — weighed, no photo needed" : "Reel case — weigh it, no photo needed") : c.extras ? (c.photo ? (c.weightOk ? "✓ Photo kept and weighed — no box labels to read" : "Photo kept — weigh it") : "Needs a photo — no box labels to read, the photo is the record") : c.state === "right" ? (ck && ck.state === "hidden" ? `✓ ${ck.seen} of ${ck.held} labels read — the weight says the rest are there` : `✓ ${c.held} labels — right for the order, the same as the system`) : reading ? "Reading the labels…" : c.state === "nophoto" ? "No photo yet" : c.state === "retake" ? c.whyText : c.state === "weight" ? "Photo right — the weight needs you" : c.state === "unread" ? "Photo not read yet" : "The photo and the system disagree"}</span>
         <span style={{ fontSize: 13, color: NL.SUB }}>{c.kg ? `${Number(c.kg).toFixed(2)} kg${c.weightOk ? " ✓" : ""}` : "not weighed"}{c.photo && c.photo.takenAt ? ` · photo ${new Date(c.photo.takenAt).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}` : ""}</span>
       </div>
     </div>
@@ -4294,7 +4294,7 @@ function pbRows(cases, per = 4, minRows = 1) {
   const rows = []; for (let i = 0; i < cells.length; i += per) rows.push(cells.slice(i, i + per));
   return rows.reverse();   // the first cases sit at the bottom of the stack, as they're loaded
 }
-const pbNeed = (c) => c.status === "checks" ? (!c.photo && !c.kg ? "Photo + weigh" : !c.photo ? "Photo" : !c.kg ? "Weigh" : "Tick full")
+const pbNeed = (c) => c.status === "checks" ? (c.weighOnly ? (!c.kg ? "Weigh" : "Tick full") : !c.photo && !c.kg ? "Photo + weigh" : !c.photo ? "Photo" : !c.kg ? "Weigh" : "Tick full")
   : c.status === "part" ? `${c.size - c.inNow} to go` : c.status === "empty" ? "Empty" : "Done";
 function PalletCaseBrick({ c, filling, selected, onPick }) {
   if (!c) return <div style={{ height: 62 }} />;
@@ -20984,7 +20984,9 @@ function WeighSheet({ palletStored = null, cases, startAt, walk, caseWeights, se
   /* PHOTOS AND WEIGHTS ARE TWO JOBS (Chris, 9 Oct 2026: "separate the case photograph from the weighing system as it's not how
      we work, I want one system for case photos, and another for weights"). check = the Case Photos walk: a photo per case,
      read in the background, no weight, no pallet. Not check = Weights: the number pad and the pallet, no camera. */
-  const needsWork = (c) => check ? (hasBoxes(c) && !reads[c.caseNum] && !["skip", "done", "kept"].includes(shot[c.caseNum])) : needsWeight(c);
+  /* a reel case is weighed, not photographed (30 Nov 2026) — the Case Photos walk passes it by */
+  const reelCase = (c) => isReelCase(c) || String((c && c.kind) || "").toLowerCase() === "reel";
+  const needsWork = (c) => check ? (hasBoxes(c) && !reelCase(c) && !reads[c.caseNum] && !["skip", "done", "kept"].includes(shot[c.caseNum])) : needsWeight(c);
   const [lastShot, setLastShot] = useState(null);   // the case photographed just before this one, its read shown here
   /* each read handed up as it lands, so the order's tiles and Check order know about it before the photo store answers */
   useEffect(() => { if (!pc || !onReads) return; const done = Object.fromEntries(Object.entries(reads).filter(([, r]) => r && r !== "reading")); if (Object.keys(done).length) onReads(done); },
