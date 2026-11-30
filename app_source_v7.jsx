@@ -627,7 +627,7 @@ const SUPABASE_ANON_KEY = "sb_publishable_ZVnaPefnAgf4KfrBFkCmzw_3GfhiAnY";
    on the Admin screen so it can be read out over the phone.
    BUMP THIS on every deploy — and version.txt is generated from it by the
    build, so bumping it here is the only place it needs doing. */
-const APP_VERSION = "2026-11-30.5";
+const APP_VERSION = "2026-11-30.6";
 
 // Single place the Supabase client is built, so the version header can't be
 // applied to the sign-in path and forgotten on the auto-reconnect path.
@@ -34891,20 +34891,31 @@ function tapeFromCode(code) {
    now and who put it there (code, reel, when), how many to put in, and what the case is after. A case the app says has boxes in it
    tells him what to do if it hasn't: stop and tell admin, rather than guess. */
 const BOND_CASE_LOOK = {
-  part: { word: "THIS CASE HAS BOXES IN IT ALREADY", fill: "#FFF6F3", edge: ORANGE, solid: true, bar: ORANGE },
-  short: { word: "NEW CASE — NOT FULL YET", fill: "#F4F6FC", edge: BLUE, solid: true, bar: BLUE },
+  part: { word: "TOP UP A PART-PACKED CASE", fill: "#FFF6F3", edge: ORANGE, solid: true, bar: ORANGE },
+  short: { word: "NEW CASE — LEAVE IT OPEN", fill: "#F4F6FC", edge: BLUE, solid: true, bar: BLUE },
   new: { word: "NEW CASE", fill: "#fff", edge: BORDER, solid: false, bar: NAVY },
 };
 const bondWhen = (iso) => { if (!iso) return ""; const d = new Date(iso); if (isNaN(d.getTime())) return "";
   const hm = d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
   return localDateKey(d) === todayISO() ? `at ${hm} today` : `on ${d.toLocaleDateString("en-GB", { day: "numeric", month: "short" })} at ${hm}`; };
 const bondWho = (a) => { const t = String(a || "").split("@")[0].trim(); if (!t || /claude|cloud|admin|chris/i.test(t)) return "admin"; return t.charAt(0).toUpperCase() + t.slice(1); };
-function BondCaseCards({ data, orderId, room, qty }) {
+/* ABOUT THE BOXES JUST MADE (admin, 30 Nov 2026 — Viking 0.60 x 4.00, K63011SDB: "when I read that information I think to myself that
+   I haven't made those boxes yet, though I'm being told to put them into cases … make it so that the moment he books any boxes it's
+   explicitly clear what's going on"). A plain line first — you've made N on this run; where they go; what the order still needs
+   AFTER them, and that those aren't made yet — and every card speaks of "the boxes you've just made", never "these". */
+function BondCaseCards({ data, orderId, room, qty, code = "", needed = null }) {
   let cards = [];
   try { cards = bondCaseFill(data, orderId, room, qty); } catch (e) { cards = []; }
   if (!cards.length) return null;
-  const many = cards.length > 1;
+  const many = cards.length > 1, made = Number(qty) || 0, codeW = code ? ` (${code})` : "";
+  const after = needed != null ? Math.max(0, Number(needed) - made) : null;
+  const where = cards.map(c => `${c.put} in case ${c.caseNum}`).join(", then ");
   return (<div data-bond-cases={orderId} style={{ marginTop: 8, display: "flex", flexDirection: "column", gap: 8, maxWidth: 660 }}>
+    <div data-bond-cases-say style={{ fontSize: 15.5, lineHeight: 1.45, background: "#F6F8F1", border: `1.5px solid ${GREEN}`, borderRadius: 8, padding: "9px 12px" }}>
+      <div><b>You've just made {made} box{made === 1 ? "" : "es"}{codeW} for this order.</b> They go: <b>{where}</b>.</div>
+      {after != null && <div data-bond-cases-after style={{ marginTop: 2, color: after > 0 ? INK : GREEN, fontWeight: after > 0 ? 400 : 700 }}>
+        {after > 0 ? <>After these, the order still needs <b>{after} more</b> of this size — <b>not made yet</b>, they come off a later run.</> : "That's everything this order needs of this size."}</div>}
+    </div>
     {cards.map((c, i) => { const k = BOND_CASE_LOOK[c.state] || BOND_CASE_LOOK.new; const pctIn = c.size ? Math.min(100, c.inNow / c.size * 100) : 0, pctNow = c.size ? Math.min(100 - pctIn, c.put / c.size * 100) : 0;
       const full = c.after >= c.size;
       const step = many ? (i === 0 ? "FIRST" : i === cards.length - 1 ? "THEN" : "NEXT") : null;
@@ -34916,16 +34927,17 @@ function BondCaseCards({ data, orderId, room, qty }) {
         <div style={{ minWidth: 0 }}>
           <span style={{ display: "inline-block", fontSize: 11.5, fontWeight: 800, letterSpacing: ".05em", borderRadius: 3, padding: "2px 7px", color: k.solid ? "#fff" : GREEN, background: k.solid ? k.edge : "transparent", border: k.solid ? 0 : `1.5px solid ${GREEN}` }}>{k.word}</span>
           {c.state === "part" && <div data-bond-case-words style={{ fontSize: 15, lineHeight: 1.4, marginTop: 5 }}>
-            <div><b>Find case {c.caseNum}.</b> It should already have <b>{bx(c.inNow)}</b> in it:</div>
+            <div><b>Find case {c.caseNum}</b> — it's already part-packed with <b>{bx(c.inNow)}</b> from before:</div>
             {c.codes.map((x, j) => <div key={j} style={{ fontSize: 14, color: INK, paddingLeft: 10 }}>• {x.qty} × <span className="font-mono">{x.box}</span>{x.reel ? <> from reel <span className="font-mono">{x.reel}</span></> : null}{x.at ? ` — put in by ${bondWho(x.by)} ${bondWhen(x.at)}` : ""}</div>)}
-            <div style={{ marginTop: 3 }}><b>Put these {c.put} in case {c.caseNum}, on top.</b> {full ? `Case ${c.caseNum} is then full (${c.size}).` : `Case ${c.caseNum} then has ${c.after} of ${c.size} — leave it open.`}</div>
+            <div style={{ marginTop: 3 }}><b>Put {c.put} of the boxes you've just made on top.</b> {full ? `Case ${c.caseNum} is then full (${c.size}) — tape it up.` : `Case ${c.caseNum} then has ${c.after} of ${c.size} — leave it open.`}</div>
             <div style={{ fontSize: 13, color: "#9A3412", marginTop: 3 }}>Case {c.caseNum} not there, or empty? Stop — don't start a new case. Tell admin.</div></div>}
           {c.state === "short" && <div data-bond-case-words style={{ fontSize: 15, lineHeight: 1.4, marginTop: 5 }}>
             <div><b>Get a new empty case — this is case {c.caseNum}.</b></div>
-            <div><b>Put these {c.put} in it.</b> It needs {c.toCome} more later — leave it open, don't tape it up.</div></div>}
+            <div><b>Put {i ? "the other" : ""} {c.put} of the boxes you've just made in it.</b></div>
+            <div>It needs <b>{c.toCome} more</b> to be full — those aren't made yet. Leave it open, don't tape it up.</div></div>}
           {c.state === "new" && <div data-bond-case-words style={{ fontSize: 15, lineHeight: 1.4, marginTop: 5 }}>
             <div><b>Get a new empty case — this is case {c.caseNum}.</b></div>
-            <div><b>Put these {c.put} in it.</b> {full ? `It's then full (${c.size}).` : `It then has ${c.after} of ${c.size}.`}</div></div>}
+            <div><b>Put {i ? "the other" : ""} {c.put} of the boxes you've just made in it.</b> {full ? `It's then full (${c.size}) — tape it up.` : `It then has ${c.after} of ${c.size}.`}</div></div>}
           <div style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 6 }}>
             <div style={{ flex: 1, height: 8, background: "#EEE", borderRadius: 4, overflow: "hidden", display: "flex" }}><div style={{ width: `${pctIn}%`, background: LIGHTGREY }} /><div style={{ width: `${pctNow}%`, background: k.bar }} /></div>
             <span data-bond-case-sum style={{ fontSize: 12.5, color: INK_MUTED, whiteSpace: "nowrap" }}>{c.inNow ? `${c.inNow} in + ` : ""}{c.put} now = {c.after}{full ? " · full" : ` of ${c.size}`}</span>
@@ -35447,6 +35459,7 @@ function BondingEntrySteps({ form, setForm, availableBatches = [], allBondingRun
                         <span style={{ fontSize: 12.5, color: INK_MUTED }} data-bond-covered={r.orderId}>
                           {r.noLine ? <span style={{ color: RED }}>can't find this order's line for this product — check the order's lines before booking</span>
                             : r.planOver > 0 ? <>has all it ordered — <span style={{ color: RED }}>its plan holds {r.planOver} more</span></>
+                            : r.toMake > 0 && Number(r.qty) > 0 ? <span data-bond-needs-run={r.orderId}>needed {r.toMake} before this run · <b style={{ color: INK }}>{Math.min(Number(r.qty), r.toMake)} from this run</b> · {Math.max(0, r.toMake - Number(r.qty))} still to make after</span>
                             : r.toMake > 0 ? <>needs {r.toMake}{(r.room || []).length > 0 && !(Number(r.qty) > 0) && <span style={{ color: NAVY, fontWeight: 600 }}>{" \u2192 case "}{(r.room || []).slice(0, 3).map(x => `${x.caseNum} (${Math.min(x.spaces, r.toMake)})`).join(", ")}</span>} · {r.covered} covered by the shelf{bays.length ? ` in ${bays.slice(0, 3).join(", ")}` : ""}</>
                             : <>covered — {r.covered < onShelf ? `${r.covered} of the ${onShelf}` : onShelf} on the shelf{bays.length ? ` in ${bays.slice(0, 3).join(", ")}` : ""}{unchecked ? " (check them first)" : ""}</>}
                           {/* WHERE THE REST OF THE SHELF WENT (21 Oct 2026): the shelf is shared in the running order — say so,
@@ -35457,7 +35470,7 @@ function BondingEntrySteps({ form, setForm, availableBatches = [], allBondingRun
                     })()}
                     {r.needs > 0 && !(r.toMake < r.needs || r.planOver > 0) && (
                       <span style={{ fontSize: 12.5, color: INK_MUTED }}>
-                        needs {r.needs}
+                        {Number(r.qty) > 0 ? <span data-bond-needs-run={r.orderId}>needed {r.needs} before this run · <b style={{ color: INK }}>{Math.min(Number(r.qty), r.needs)} from this run</b> · {Math.max(0, r.needs - Number(r.qty))} still to make after</span> : <>needs {r.needs}</>}
                         {(r.room || []).length > 0 && !(Number(r.qty) > 0) && (
                           <span style={{ color: NAVY, fontWeight: 600 }}>
                             {" \u2192 case "}{(r.room || []).slice(0, 3).map(x => `${x.caseNum} (${x.spaces})`).join(", ")}
@@ -35468,7 +35481,7 @@ function BondingEntrySteps({ form, setForm, availableBatches = [], allBondingRun
                     )}
                     {r.extra && <span style={{ fontSize: 12.5, color: RED }}>doesn't need this size</span>}
                   </div>
-                  {Number(r.qty) > 0 && (r.room || []).length > 0 && <BondCaseCards data={data} orderId={r.orderId} room={r.room} qty={r.qty} />}
+                  {Number(r.qty) > 0 && (r.room || []).length > 0 && <BondCaseCards data={data} orderId={r.orderId} room={r.room} qty={r.qty} code={String(form.boxNumber || suggestedBox || "").trim().toUpperCase()} needed={r.toMake > 0 ? r.toMake : r.needs > 0 ? r.needs : null} />}
                 </div>
                 <input type="number" inputMode="numeric" value={r.qty || ""} onChange={e => setAlloc(r.orderId, e.target.value)} disabled={closed}
                   className="font-mono" style={{ width: 76, minHeight: 44, fontSize: 20, fontWeight: 600, textAlign: "center", border: `1px solid ${r.strong ? RED : "#CFCFCA"}`, borderRadius: 4, background: closed ? "#F2F2EE" : "#fff" }} />
