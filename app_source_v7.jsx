@@ -13,7 +13,7 @@ import { BOX_LOCATIONS, madeCorrectionMoves, MOVEMENT_KINDS, SIGNED_MOVEMENT_KIN
 import { fullCaseNums, orderPalletPlan, caseWeightsEstimate, palletPlanByWeight, BOX_CASE_SIZES, CASES_PER_PALLET, palletPlan, casePalletShown, ONE_PALLET_MAX_BOXES, onePalletCheck, CASE_BAND_ORDER, CASE_MAX_SIZE_DEFAULT, EMPTY_ON_PURPOSE, MONTH_LETTERS, PLAN_BAND_ORDER, STANDARD_BOX_TYPES, allocateCaseDetails, allocationRefusal, amendmentsFor, applyAmendmentReduction, arrangeBoxesThenReels, arrangeCases, arrangedCasesForOrder, backfillPlannedCases, batchesAvailableRows, batchesAvailableRowsFresh, boxOutOfOrderCases, buildCombinedCases, buildPackingPlan, caseShownSize, caseTileScale, cartonFor, cartonMismatch, caseContentLines, caseFill, caseKindOf, casePalletOf, casePlanLines, casePlanned, caseRangeLabel, caseRecordFor, caseRowId, caseRunsLabel, caseSortKey, caseState, caseView, caseWeightOf, caseWeightQuery, oddCaseWeights, compareCaseSort, computeMakeLists, dateFromReelCode, dedupeCaseRows, dismissalMap, findDiscrepancies, findDiscrepanciesFresh, hasCasePlan, isCaseClosed, isReelCase, isReelFulfilled, isStrongTapeOrder, liveMapEntries, mergePlannedRows, openCasesForOrder, openIssues, openPickSheets, orderBoxTypes, orderCaseCount, orderHasStarted, orderShortfall, ordersMissingPlan, ordersNeedingSpec, packedOutsideSpecs, packingShort, parseCodeDate, patchMapsFromCaseRecords, planAmendment, planBandFor, planCutForLine, planForMove, planOrderMismatches, planOrderRefusal, planRowsForNewOrder, planSpacesFor, plannableLines, plannedCasesFor, proposeCut, readDiscrepancyDismissals, reelsPerCase, refillCases, renumberAfterRemoval, resolveCaseContents, sameContents, shortCaseSpec, sortLinesForCases, specInCarton, specOfBoxInCase, subtractConfirmed, subtractPlanned, tapeFits, tapeRefusal, twinCartonSpec, bondedTwinSpecs, upBox, planVsOrder, discrepancyTriage, discrepancyWords, reelPlanInputs, orderMakePlan, caseWorkState } from "./mx_packing.js";
 import { ackVatKey, customerHsCode, orderAddressFor, tidyAddress, newerShipmentFor, shippedDayOf, EMPTY_CASE_KG, glueSheetDoc, manifestWeights, officeSummary, money, bondingListDoc, caseLabelDoc, caseExtrasFor, caseLabelInner, caseLabelRange, caseLabelLayoutKey, CASE_LABEL_CSS, CASE_LABEL_LAYOUTS, ACK_VAT_TREATMENTS, LOGO_B64, MATRIX_EORI, MATRIX_VAT_NUMBER, PAPER_CSS, boxContentsLine, lastPriceFor, manifestReadiness, orderAckDoc, xeroInvoiceText, orderShipmentWeight, orderThreads, ordersLeftDoc, pEsc, pN2, packingListRows, paperFoot, paperHead, paperRunHead, pickSheetDoc, portalOrdersWaiting, productionSheetDoc, shippingManifestDoc, shippingManifestEmail, suggestedVatTreatment, unreadFromCustomers, customerGaps, VAT_RECORD_VALUE, VAT_WORDS, correctedManifest, caseDimsOf, manifestBoughtIn, deliveryAddressesOf, deliverToChoice } from "./mx_papers.js";
 import { ALL_GLUE_DIES, dpCardsState, dpClearReelEstimate, DEFAULT_SCHEDULE_SETTINGS, GLUE_DIES_10MM, GLUE_DIES_12MM, GLUE_DIES_7MM, GLUE_DIES_7MM_OS, GLUE_DIE_12_DOUBLE, GLUE_DIE_GROUPS, SMALL_KEYWORDS, ULTRA_SR_COLOURS, WORK_HOURS, addWorkHours, addWorkingDays, batchMeterageUsed, glueReelHours, planDayAmount, workDayFraction, rackReels, reelIsCleared, reelState, reelUsedByCode, scrappedReelCodes, buildDailyPlan, classifySize, dueDateLabel, dueDateRows, formatOrderBreakdown, gapFromSpec, glueDiesForSpec, glueLineSequence, glueSizeOfProduct, glueReelPool, glueUsableFrom, scheduleTweaksOf, glueChangeBetween, scheduleRulesOf, glueChangeoverStats, learnFromTweaks, glueRangeOf, LEARN_AFTER, glueReelOffAt, SAME_PVC_CHANGE_MIN, hoursOn, isDelivery, isSmallItem, boughtInToPick, boughtInShort, localDateKey, measuredRates, nextWorkMoment, nextWorkingMorning, orderDialSegments, orderFinishDates, planOrderCompare, glueListOrdersFor, packingReadyRows, packingReadyRowsStored, planDaysUntil, planDueReason, planScore, planSlips, planSnapshotRow, promiseOptions, readyToShip, schedulePrep, scheduleSettingsOf, sizeKeyOfProduct, top2PriorityOrders, top2SizeRows, unrankableOrders, workCalendar } from "./mx_planning.js";
-import { pvcCodeCheck, BONDING_BOXES_PER_DAY_MIN, DERIVED_RUN_GAP_HOURS, DERIVED_RUN_KEYS, EVA_YIELD_MIN_SAMPLE, GLUE_MEASURE_TOLERANCE_PCT, PVC_COLOUR_BY_HEIGHT, PVC_DEFAULT_COLOUR, REEL_METRES_TYPICAL, batchDeleteWarning, bondingOutputByDay, categoryLowest, categoryTotal, deriveRuntimeHours, derivedGlueRuns, evaDieForRow, evaRackRows, evaYieldByDie, extrudedReelCheck, extrudedReelsForSize, extrudedReelsForSpec, extrudedReelsMatching, extrusionScheduleRows, glueDieByLabel, glueDiesForWidthOf, glueLineScheduleRows, glueLineScheduleRowsFresh, glueRunReels, glueRunTarget, glueRunTotals, glueSizeKey, glueSpecMalformed, lastGlueBatchUsed, lastToolingUse, sizeToolingFacts, toolingUseHistory, glueDieUseHistory, glueDieSpells, toolingRunHistory, runSettingPairs, runLineText, learnedReelMetres, materialBatchCode, materialStockFrom, materialsGroupedByCategory, metersPerBoxWarning, minutesSinceLastReel, normalWeightFor, productPipeline, pvcCodeForSpec, pvcColourForSpec, recommendedBatch, recordMaterialMovement, reelCapacityWarning, reelDiscrepancy, reelIsIndirect, reelOverConsumption, runningReelDiscrepancy, samePin, toolingUnplaced, unknownReelWarning, withGlueRunSettings, withMaterialFigures, withPrefixFor, evaOutlook, evaDieForSpec, evaCodeFacts, EXTRUDED_REEL_SOFT_DAYS, extrudedOn } from "./mx_production.js";
+import { pvcCodeCheck, BONDING_BOXES_PER_DAY_MIN, DERIVED_RUN_GAP_HOURS, DERIVED_RUN_KEYS, EVA_YIELD_MIN_SAMPLE, GLUE_MEASURE_TOLERANCE_PCT, PVC_COLOUR_BY_HEIGHT, PVC_DEFAULT_COLOUR, REEL_METRES_TYPICAL, batchDeleteWarning, bondingOutputByDay, categoryLowest, categoryTotal, deriveRuntimeHours, derivedGlueRuns, evaDieForRow, evaRackRows, evaYieldByDie, extrudedReelCheck, extrudedReelsForSize, extrudedReelsForSpec, extrudedReelsMatching, extrusionScheduleRows, glueDieByLabel, glueDiesForWidthOf, glueLineScheduleRows, glueLineScheduleRowsFresh, glueRunReels, glueRunTarget, glueRunTotals, glueSizeKey, glueSpecMalformed, lastGlueBatchUsed, lastToolingUse, sizeToolingFacts, lastDirectSettingsFor, extrudedWidthCheck, toolingUseHistory, glueDieUseHistory, glueDieSpells, toolingRunHistory, runSettingPairs, runLineText, learnedReelMetres, materialBatchCode, materialStockFrom, materialsGroupedByCategory, metersPerBoxWarning, minutesSinceLastReel, normalWeightFor, productPipeline, pvcCodeForSpec, pvcColourForSpec, recommendedBatch, recordMaterialMovement, reelCapacityWarning, reelDiscrepancy, reelIsIndirect, reelOverConsumption, runningReelDiscrepancy, samePin, toolingUnplaced, unknownReelWarning, withGlueRunSettings, withMaterialFigures, withPrefixFor, evaOutlook, evaDieForSpec, evaCodeFacts, EXTRUDED_REEL_SOFT_DAYS, extrudedOn } from "./mx_production.js";
 // (mx_promises.js — the retired promise readers — removed 24 Sep 2026)
 import { bondedAsBoxes, reelAsBoxes, CARTON_MEMO, CORRECTED_OUT, CORRECTED_RUNS, DEFAULT_BOX_TYPE, GLUE_REEL_FROM_RUN_KEYS, GLUE_RUN_SETTING_KEYS, INDIRECT_HISTORY_SAMPLE, KEN_BOX_TYPE, MEMO_STATS, MEMO_STORE, METERS_PER_BOX_DEFAULT, NO_PROMISES, SPEC_REF_CACHE, batchesAvailableRowsStored, bondingOffer, boxTypeNameOf, kPinEquivalent, boxedStockAvailable, boxedStockAvailableFresh, boxedStockAvailableStored, cartonStockFor, cartonStockForFresh, doubleGapOf, evaDiesForGap, extractMeterageSuffix, formById, formIdFor, fullerSpec, glueLineScheduleRowsStored, glueRunOf, glueSettingsFor, groupAssignedRunsByLineItem, isExceed, isKenPin, isMini, isOffCentre, isReelSpec, ledgerCorrectedRuns, ledgerCorrectedRunsFresh, ledgerView, localISO, looseSpecMatch, memoCall, memoDeepFreeze, memoGlobals, memoSameArg, mergeSplitRuns, normalizeSpec, orderBoxTypeFor, orderLineItems, orderMadeQty, orderOutstanding, orderPctComplete, orderPctCompleteStored, orderProgress, orderStageNow, stageNow, dueStateOf, dueCounts, isLiveOrder, isLiveWork, isWebsiteRequest, lineNeeds, reelPoolsOf, reelYieldStats, reelBoxesHonest, orderPickable, orderPickablePercent, orderPickablePercentStored, orderTotalItems, orderTotalValue, otherStockBalance, otherStockUsed, pickableNow, pickableNowFresh, predictRunDestinations, productKey, productParts, productRowKey, sameProductParts, productionOutstandingRows, productionOutstandingRowsFresh, productionOutstandingRowsStored, ptOf, rangeBoxFor, refsEquivalent, resolveProduct, runCustomer, runMatchesLine, runsForOrder, runsIndirect, runsIndirectByRule, sameSizeSpec, shelfBoxFitsBoxType, specCandidateIndex, specDimensions, specIsReel, specMeterage, specRef, sizeSortPair, daysFromTodayISO, metresPerBoxFor, metresPerBoxFrom, stockFormMatchesLine, todayISO, whatsLeftRows , glueLineNeedRowsAll, resolveOrderLine, planReels, uncheckedShelfStock, tapeLast } from "./mx_stock.js";
 import { autoReloadDue, quietUpdateDue, mergeParked, parkUnsentRows, restoreParked } from "./mx_sync.js";
@@ -627,7 +627,7 @@ const SUPABASE_ANON_KEY = "sb_publishable_ZVnaPefnAgf4KfrBFkCmzw_3GfhiAnY";
    on the Admin screen so it can be read out over the phone.
    BUMP THIS on every deploy — and version.txt is generated from it by the
    build, so bumping it here is the only place it needs doing. */
-const APP_VERSION = "2026-11-28.5";
+const APP_VERSION = "2026-11-30.1";
 
 // Single place the Supabase client is built, so the version header can't be
 // applied to the sign-in path and forgotten on the auto-reconnect path.
@@ -34032,7 +34032,9 @@ function RunSettings({ pairs, big = false }) {
     <span key={p.key} data-run-set={p.key} style={{ fontSize: big ? 13 : 12.5, color: NL.SUB, whiteSpace: "nowrap" }}>{p.label} <b style={{ color: p.was ? NL.AMBERTXT : NL.INK, fontSize: big ? 15.5 : 13 }}>{p.value}</b>{p.was ? <span style={{ color: NL.AMBERTXT }}> (was {p.was})</span> : null}</span>))}</span>);
 }
 /* the last run that says something — a reel with nothing written down (added at bonding, say) isn't "the settings", it's named under it */
-const runSays = (e) => !!e && (runSettingPairs(e).length > 0 || !!e.fromReel);
+/* a Direct reel counts as a run that says something only when its extruder settings were written (30 Nov 2026 — PBLJ61604–08,
+   whose carried-over settings were blanked, still had line speed and PVC and showed as the 0.80 x 4.00's last run) */
+const runSays = (e) => !!e && (e.kind === "glue" && e.direct ? ["pin", "width", "height", "screw"].some(k => String((e.set || {})[k] || "").trim()) : (runSettingPairs(e).length > 0 || !!e.fromReel));
 const lastTelling = (runs) => { for (let i = runs.length - 1; i >= 0; i--) if (runSays(runs[i])) return i; return runs.length - 1; };
 function ToolingLastRun({ runs }) {
   const at = lastTelling(runs), e = at >= 0 ? runs[at] : null, blankAfter = runs.slice(at + 1);
@@ -38790,6 +38792,28 @@ function GlueEntrySteps({ data = {}, setData = null, form, setForm, openRun, ope
     : [["glueDie", "glue die"]]
   ).filter(([k]) => !String(form[k] || "").trim()).map(([, label]) => label);
   const set = (k) => (v) => setForm(f => ({ ...f, [k]: v }));
+  /* A NEW SIZE BRINGS ITS OWN SETTINGS (admin, 30 Nov 2026, off the 0.80 x 4.00 tooling sheet: "Why is this here on a 8 x 4 size").
+     The form stays filled in after a reel (10 Sep 2026) — right for the next reel of the same size, wrong when the size changes:
+     on 16 Oct PBLJ61604–08 went in as 0.80 x 4.00 carrying the Phoenix XL's width 1050, height 0.47 and glue die 12 x 2.0. Now,
+     on a Direct reel, changing the size fills the extruder settings and glue die from that size's own last Direct reel
+     (lastDirectSettingsFor), or clears them when it has none — and says which. A width that doesn't fit the size (base − gap,
+     extrudedWidthCheck) is said beside it and above Log. Nothing is stopped: the floor can still type what the machine is on. */
+  const sizeWasRef = useRef(spec);
+  const [carried, setCarried] = useState(null);
+  useEffect(() => {
+    const was = sizeWasRef.current; sizeWasRef.current = spec;
+    if (!was || !spec || was === spec || form.direct !== true || openRun || !parsePinSize(spec)) return;
+    const last = lastDirectSettingsFor(data, spec);
+    /* the reel's own measurements (overall / internal height) never carry to another size either */
+    setForm(f => ({ ...f, overallHeight: "", internalHeight: "", ...(last ? last.set : { extPinSize: "", extScrewSpeed: "", extHeight: "", extWidth: "", glueDie: "" }) }));
+    setCarried(last ? { spec, from: last.batch, date: last.date } : { spec, none: true });
+  }, [spec]);   // eslint-disable-line
+  const widthOff = form.direct === true ? extrudedWidthCheck(spec, form.extWidth) : null;
+  const carriedNote = carried && carried.spec === spec ? (<div data-glue-carried={carried.from || "none"} style={{ fontSize: 13, color: "#475569", background: "#EEF2F7", borderRadius: 6, padding: "7px 10px", margin: "6px 0" }}>
+    {carried.none ? <>No earlier Direct reel of this size on the system — the last size's settings have been cleared. Enter this size's.</>
+      : <>Settings filled from <b>{carried.from}</b>{carried.date ? ` (${new Date(carried.date + "T12:00:00").toLocaleDateString("en-GB", { day: "numeric", month: "short" })})` : ""}, the last reel of this size — check them against the machine.</>}</div>) : null;
+  const widthNote = widthOff ? (<div data-glue-width-off style={{ fontSize: 13, color: "#92400E", background: "#FFF4E0", border: "1px solid #E8C77A", borderRadius: 6, padding: "7px 10px", margin: "6px 0" }}>
+    Extruded width {widthOff.mm.toFixed(2)} mm doesn't fit this size — a {widthOff.aim.base} mm base less the gap is about <b>{widthOff.aim.mm.toFixed(2)} mm ({Math.round(widthOff.aim.mm * 100)})</b>. Is it another size's setting?</div>) : null;
 
   /* ========================== RUN MODE ==========================
      (Chris, 13 Sep 2026: "when I go back onto glue line the whole entry screen
@@ -38871,7 +38895,9 @@ function GlueEntrySteps({ data = {}, setData = null, form, setForm, openRun, ope
               <BondRow label="Screw speed"><GlueNumIn value={form.extScrewSpeed} onChange={set("extScrewSpeed")} /></BondRow>
               <BondRow label="Line speed" sub="11 m/min is the standard"><GlueNumIn value={form.extLineSpeed} onChange={set("extLineSpeed")} /></BondRow>
               <BondRow label="Extruded height"><GlueNumIn value={form.extHeight} onChange={set("extHeight")} /></BondRow>
+              {carriedNote}
               <BondRow label="Extruded width"><GlueNumIn value={form.extWidth} onChange={set("extWidth")} /></BondRow>
+              {widthNote}
             </BondStep>
           )}
 
@@ -39232,7 +39258,9 @@ function GlueEntrySteps({ data = {}, setData = null, form, setForm, openRun, ope
                 <BondRow label="Screw speed"><GlueNumIn value={form.extScrewSpeed} onChange={set("extScrewSpeed")} /></BondRow>
                 <BondRow label="Line speed" sub="11 m/min is the standard"><GlueNumIn value={form.extLineSpeed} onChange={set("extLineSpeed")} /></BondRow>
                 <BondRow label="Extruded height"><GlueNumIn value={form.extHeight} onChange={set("extHeight")} /></BondRow>
+                {carriedNote}
                 <BondRow label="Extruded width"><GlueNumIn value={form.extWidth} onChange={set("extWidth")} /></BondRow>
+                {widthNote}
               </BondStep>
             )}
           </>
@@ -39346,6 +39374,7 @@ function GlueEntrySteps({ data = {}, setData = null, form, setForm, openRun, ope
             and start a run — plus a paragraph explaining when to use which. On
             the floor that is a decision to make before you can record something
             you have already done. Fill it in, press Log. */}
+        {widthNote}
         {beforeLog}
         <button type="button" data-glue-log onClick={onSubmit} disabled={glueSpecMalformed(form) || logBlocked}
           style={{ font: "inherit", display: "block", width: "100%", maxWidth: logLabel ? 460 : 360, marginTop: 18, background: ORANGE,
