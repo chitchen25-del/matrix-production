@@ -627,7 +627,7 @@ const SUPABASE_ANON_KEY = "sb_publishable_ZVnaPefnAgf4KfrBFkCmzw_3GfhiAnY";
    on the Admin screen so it can be read out over the phone.
    BUMP THIS on every deploy — and version.txt is generated from it by the
    build, so bumping it here is the only place it needs doing. */
-const APP_VERSION = "2026-11-30.4";
+const APP_VERSION = "2026-11-30.5";
 
 // Single place the Supabase client is built, so the version header can't be
 // applied to the sign-in path and forgotten on the auto-reconnect path.
@@ -40916,7 +40916,7 @@ function GlueNeedBanner({ data, spec, metres, setData = null }) {
       <div data-glue-need-m style={{ fontSize: 46, fontWeight: 800, lineHeight: 1, color: NAVY }}>{t.still.toLocaleString("en-GB")} m</div>
       <div style={{ fontSize: 14, marginTop: 4 }}>{t.boxes} box{t.boxes === 1 ? "" : "es"} to make{(t.orders || []).length ? ` for ${(t.orders || []).length} order${(t.orders || []).length === 1 ? "" : "s"}` : ""}{t.onRack > 0 ? ` · ${reelWords || `${t.onRack} m`} already on the reel rack` : ""}{t.overmakePct ? ` · includes ${t.overmakePct}% allowance` : ""}</div>
       {(t.orders || []).length > 0 && <div data-glue-need-orders style={{ marginTop: 6, display: "grid", gridTemplateColumns: "1fr auto", columnGap: 14, rowGap: 2, fontSize: 14, maxWidth: 560 }}>
-        {(t.orders || []).map(o => <React.Fragment key={o.orderId}><span data-glue-need-order={o.orderId}>{o.customer || o.orderId} <span style={{ color: INK_MUTED }}>{o.orderId}</span></span><span style={{ fontWeight: 700, textAlign: "right" }}>{o.boxes} box{o.boxes === 1 ? "" : "es"}</span></React.Fragment>)}
+        {(t.orders || []).map((o, i) => <React.Fragment key={`${name}|${o.orderId}|${i}`}><span data-glue-need-order={o.orderId}>{o.customer || o.orderId} <span style={{ color: INK_MUTED }}>{o.orderId}</span></span><span style={{ fontWeight: 700, textAlign: "right" }}>{o.boxes} box{o.boxes === 1 ? "" : "es"}</span></React.Fragment>)}
       </div>}
       {short != null && (short > 0
         ? <div data-glue-need-short style={{ marginTop: 10, background: "#FDECEA", border: `1px solid ${RED}`, borderRadius: 6, padding: "8px 10px", fontSize: 15, fontWeight: 700, color: RED }}>
