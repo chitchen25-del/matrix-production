@@ -627,7 +627,7 @@ const SUPABASE_ANON_KEY = "sb_publishable_ZVnaPefnAgf4KfrBFkCmzw_3GfhiAnY";
    on the Admin screen so it can be read out over the phone.
    BUMP THIS on every deploy — and version.txt is generated from it by the
    build, so bumping it here is the only place it needs doing. */
-const APP_VERSION = "2026-11-30.7";
+const APP_VERSION = "2026-11-30.8";
 
 // Single place the Supabase client is built, so the version header can't be
 // applied to the sign-in path and forgotten on the auto-reconnect path.
@@ -21045,7 +21045,9 @@ function WeighSheet({ palletStored = null, cases, startAt, walk, caseWeights, se
     idle.current = setTimeout(() => { setTyping(false); }, 900);
   };
   const readHere = reads[n] && reads[n] !== "reading";
-  const photoFirst = (pc && !!orderId && !["done", "skip", "kept"].includes(shot[n]) && !reads[n] && hasBoxes(c)) || (!!orderId && extrasOf(n).length > 0);
+  /* a reel case is weighed, not photographed (30 Nov 2026 — .7 left the photo step in front of the number pad: "It won't let me enter
+     weight without taking a photo") — straight to the weight */
+  const photoFirst = (pc && !!orderId && !["done", "skip", "kept"].includes(shot[n]) && !reads[n] && hasBoxes(c) && !reelCase(c)) || (!!orderId && extrasOf(n).length > 0);
   /* WEIGH & CHECK: the photo is kept at once and read in the background — the weight can be typed while it's read; the
      photo is saved with what was read. */
   /* on to the next case still wanting a photo (or the end) — after a photo, and after Skip (Chris, 17 Oct 2026, 22:16: "it moves
