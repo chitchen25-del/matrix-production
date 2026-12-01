@@ -35,7 +35,7 @@ import { learningNow, LEARN_MIN } from "./mx_learning.js";
 import { reelSizeFill, labelSizeClash, labelCodeToBook, labelCodeOtherSize, usualBay, withTapeSuffix, dropEmptyAllocations, mergeSameOrder, trimAllocationsTo, withoutOrders, withOrderQty, allToShelf, heldDetail, heldEntryOf, heldWhy, firstRefusalLine, dedupeFixes } from "./mx_bondfix.js";
 import { STOP_REASONS, isFalseStop, STOP_MIN_MS, WATCH_TICK_MS, lineStopStep, reasonOf, isChangeReason, changePlanMin, changeoverTimes, efficiencyWeek, biggestWins, scrappedReels, weekStartOf, fmtClock, fmtMin, fmtLen, stopEndMs } from "./mx_linestops.js";
 import { walkProducts, walkCards, walkCases, caseRoute, pickFacts, notThereFacts, putBackFacts, damagedFacts, notThereOpen, tickStatus, foundBoxRecord, foundBoxCartonGuess, walkProductKey, runFillsLine, bondingOfferFromWalk, shelfRemainderGoesTo } from "./mx_pickwalk.js";
-import { applyOrderRenames, applyRackCheck, setExtrudedCleared, applyCaseFix, applyPhotoRearrange, photoOrderVerdict, photoCaseCheck, photoReport, photoReportSnapshot, photoReportMatches, applyPhotoMoves, photoReportHolds, photoOrderLines, recordedByCase, bondCaseFill, palletBoard, palletNextCases, undoAutoEntry, appendLog, appendPlanDifference, applyCaseAction, applyMovementToCaseRow, applyPatchMapsToCasesRaw, boxSpecOf, closeUpCaseNumbers, closeUpSummary, fillCustomerReferences, planCarry, planMissingCases, raiseIssue, reconcilePickSheet, recordMovement, recordMovements, recordPickSheet, refuseMovement, relabelCasesInLedger, resolveIssue, sameProductSpec } from "./mx_writes.js";
+import { photoSavePlan, safeFolderName, applyOrderRenames, applyRackCheck, setExtrudedCleared, applyCaseFix, applyPhotoRearrange, photoOrderVerdict, photoCaseCheck, photoReport, photoReportSnapshot, photoReportMatches, applyPhotoMoves, photoReportHolds, photoOrderLines, recordedByCase, bondCaseFill, palletBoard, palletNextCases, undoAutoEntry, appendLog, appendPlanDifference, applyCaseAction, applyMovementToCaseRow, applyPatchMapsToCasesRaw, boxSpecOf, closeUpCaseNumbers, closeUpSummary, fillCustomerReferences, planCarry, planMissingCases, raiseIssue, reconcilePickSheet, recordMovement, recordMovements, recordPickSheet, refuseMovement, relabelCasesInLedger, resolveIssue, sameProductSpec } from "./mx_writes.js";
 import { GapSimplePortal } from "./mx_gapsimple_view.jsx";
 import { deriveData, TRUTH_SCHEMA, TRUTH_INPUT_KEYS } from "./mx_truth.js";
 import { setCloudTruth, cloudTruthDecision, TRUTH_STORE } from "./mx_truthstore.js";
@@ -627,7 +627,7 @@ const SUPABASE_ANON_KEY = "sb_publishable_ZVnaPefnAgf4KfrBFkCmzw_3GfhiAnY";
    on the Admin screen so it can be read out over the phone.
    BUMP THIS on every deploy — and version.txt is generated from it by the
    build, so bumping it here is the only place it needs doing. */
-const APP_VERSION = "2026-12-01.1";
+const APP_VERSION = "2026-12-01.2";
 
 // Single place the Supabase client is built, so the version header can't be
 // applied to the sign-in path and forgotten on the auto-reconnect path.
@@ -3987,6 +3987,7 @@ function PhotoReportSheet({ order, data, setData, ph, report, onClose, focus = n
             <span style={{ fontSize: 22, fontWeight: 600, letterSpacing: -0.3 }}>Photo report</span></span>
           <PhotoMark tone={report.allClear ? "ok" : issues.length ? "fix" : "none"} size={40} />
         </div>
+        {isDavesPc() && <div style={{ display: "flex" }}><DavesPcSaveButton order={order} /></div>}
 
         {report.allClear ? (
           <div data-pr-clear style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 10, textAlign: "center", padding: "18px 0 4px" }}>
@@ -4441,6 +4442,92 @@ function PalletsButton({ order, data }) {
     {open && <PalletBuildSheet order={order} data={data} onClose={() => setOpen(false)} />}
   </>);
 }
+/* DAVE'S PC SAVE (admin, 1 Dec 2026: "make it so that all of those photos can be downloaded onto Dave's pc, I'll create a folder on
+   his desktop. I want a button created on his pc only, on every packing screen that says Dave's pc save … when pressed it
+   automatically inputs the customer name and order number in the save bar, and when you hit save it saves all photos under
+   their case numbers where I tell it"). Shown only on Dave's PC — Dave's login on a computer, never a phone (or any PC switched
+   on with localStorage mxDavesPcSave = "on"; "off" hides it). Pressing it opens the save bar filled with "<customer> <order>"
+   (photoSaveFolderName, editable); Save asks where (Windows' folder picker, which opens where it was last pointed — the folder
+   on his desktop), makes that named folder there and writes every case photo into it as "Case 30.jpg", "Case 30 (2).jpg",
+   pallet photos as "Pallet 1.jpg" (photoSavePlan). Saving again into the same place brings the folder up to date. Full-size
+   photos are thinned to thumbnails some days after an order ships (casePhotoOrdersToClear), so save before then. Needs Chrome
+   or Edge (the folder picker); anything else says so. Test daves_pc_save_ui_test.js. */
+const DAVES_PC_SAVE_KEY = "mxDavesPcSave";
+function isDavesPc() {
+  try {
+    if (isPhoneOrTablet()) return false;
+    const v = localStorage.getItem(DAVES_PC_SAVE_KEY);
+    if (v === "on") return true;
+    if (v === "off") return false;
+    return /^dave@creasingmatrix\.com$/i.test(nlEmail());
+  } catch (e) { return false; }
+}
+async function listPhotosForSave(orderId) {
+  if (typeof window !== "undefined" && typeof window.__davesPcListFn === "function") return await window.__davesPcListFn(orderId);   // test stand-in
+  const c = EVENT_CLIENT; if (!c || !c.from) throw new Error("Not connected to the cloud — try again in a moment.");
+  const { data: r, error } = await c.from("case_photos").select("id,case_num,path,source,pallet,taken_at").eq("order_id", orderId).eq("deleted", false).order("taken_at", { ascending: true }).limit(1000);
+  if (error) throw new Error(error.message || "The photo list couldn't be fetched.");
+  return r || [];
+}
+async function downloadPhotoForSave(path) {
+  if (typeof window !== "undefined" && typeof window.__davesPcDownloadFn === "function") return await window.__davesPcDownloadFn(path);   // test stand-in
+  const c = EVENT_CLIENT; const d = await c.storage.from("case-photos").download(path);
+  if (d.error || !d.data) throw new Error((d.error && d.error.message) || "couldn't be downloaded");
+  return d.data;
+}
+function DavesPcSaveButton({ order, style = {} }) {
+  const [open, setOpen] = useState(false);
+  const [name, setName] = useState("");
+  const [st, setSt] = useState(null);   // { busy, done, of } | { ok, saved, failed, folder, where } | { err }
+  if (!order || !isDavesPc()) return null;
+  const start = () => { nlHaptic(); setName(photoSavePlan(order, []).folder); setSt(null); setOpen(true); };
+  const save = async () => {
+    if (st && st.busy) return;
+    const folder = safeFolderName(name) || photoSavePlan(order, []).folder;
+    const pick = typeof window !== "undefined" ? (window.__davesPcPickFolder || window.showDirectoryPicker) : null;
+    if (typeof pick !== "function") { setSt({ err: "This browser can't save into a folder. Open the app in Chrome or Edge on this PC and try again." }); return; }
+    let parent;
+    try { parent = await pick.call(window, { id: "daves-pc-photos", mode: "readwrite" }); }
+    catch (e) { if (e && e.name === "AbortError") return; setSt({ err: `The folder couldn't be opened: ${(e && e.message) || e}` }); return; }
+    setSt({ busy: true, done: 0, of: 0 });
+    try {
+      const plan = photoSavePlan(order, await listPhotosForSave(order.id));
+      if (!plan.files.length) { setSt({ err: `There are no photos for ${order.id} to save yet.` }); return; }
+      const dir = await parent.getDirectoryHandle(folder, { create: true });
+      let done = 0; const failed = [];
+      setSt({ busy: true, done, of: plan.files.length });
+      const queue = plan.files.slice();
+      const worker = async () => { for (let f = queue.shift(); f; f = queue.shift()) {
+        try { const blob = await downloadPhotoForSave(f.path); const fh = await dir.getFileHandle(f.name, { create: true }); const w = await fh.createWritable(); await w.write(blob); await w.close(); }
+        catch (e) { failed.push(f.name); }
+        done += 1; setSt({ busy: true, done, of: plan.files.length }); } };
+      await Promise.all([worker(), worker(), worker(), worker()]);
+      setSt({ ok: true, saved: plan.files.length - failed.length, failed, folder, where: parent && parent.name ? parent.name : "" });
+    } catch (e) { setSt({ err: `Saving stopped: ${(e && e.message) || e}` }); }
+  };
+  const btn = { height: 40, padding: "0 16px", borderRadius: 10, border: 0, fontFamily: NLT.FONT, fontSize: 14.5, fontWeight: 700, cursor: "pointer" };
+  return (<>
+    <button type="button" data-daves-pc-save onClick={start} style={{ flex: 1, minWidth: 0, minHeight: 46, borderRadius: 12, border: "1.5px solid #DDE0E8", background: "#fff", color: NAVY, fontFamily: NLT.FONT, cursor: "pointer", padding: "4px 10px", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 1, ...style }}>
+      <span style={{ fontSize: 13.5, fontWeight: 700, whiteSpace: "nowrap" }}>💾 Dave's PC save</span>
+      <span style={{ fontSize: 11.5, fontWeight: 600, color: INK_MUTED, whiteSpace: "nowrap" }}>all photos to a folder</span></button>
+    {open && ReactDOM.createPortal(<div data-daves-pc-save-sheet onClick={(e) => { if (e.target === e.currentTarget && !(st && st.busy)) setOpen(false); }} style={{ position: "fixed", inset: 0, zIndex: 1300, background: "rgba(15,23,42,0.35)", display: "flex", alignItems: "center", justifyContent: "center", fontFamily: NLT.FONT }}>
+      <div style={{ width: "min(520px, 92vw)", background: "#fff", borderRadius: 16, padding: 20, boxShadow: "0 12px 40px rgba(15,23,42,0.25)", display: "flex", flexDirection: "column", gap: 12, color: NL.INK }}>
+        <div style={{ fontSize: 19, fontWeight: 700 }}>Save {order.id}'s photos to this PC</div>
+        <label style={{ display: "flex", flexDirection: "column", gap: 6, fontSize: 13, fontWeight: 600, color: NL.SUB }}>Folder name
+          <input data-daves-pc-save-name value={name} onChange={e => setName(e.target.value)} disabled={!!(st && st.busy)} onKeyDown={e => { if (e.key === "Enter") save(); }}
+            style={{ height: 44, borderRadius: 10, border: `1.5px solid ${NL.LINE}`, padding: "0 12px", fontSize: 16, fontWeight: 600, color: NL.INK, fontFamily: NLT.FONT }} /></label>
+        <div style={{ fontSize: 13.5, color: NL.SUB }}>Press Save, then pick where it goes (your folder on the desktop). Each photo is saved by its case number — Case 1, Case 2… — inside a folder with this name.</div>
+        {st && st.busy && <div data-daves-pc-save-progress style={{ fontSize: 15, fontWeight: 600 }}>{st.of ? `Saving ${st.done} of ${st.of}…` : "Getting the photo list…"}</div>}
+        {st && st.ok && <div data-daves-pc-save-done style={{ fontSize: 15, fontWeight: 600, color: st.failed.length ? "#8A4B00" : "#166534" }}>
+          {st.failed.length ? `Saved ${st.saved} photos to "${st.folder}"${st.where ? ` in ${st.where}` : ""} — ${st.failed.length} couldn't be downloaded (${st.failed.slice(0, 4).join(", ")}${st.failed.length > 4 ? "…" : ""}). Save again to try those.`
+            : `✓ Saved all ${st.saved} photos to "${st.folder}"${st.where ? ` in ${st.where}` : ""}.`}</div>}
+        {st && st.err && <div data-daves-pc-save-err style={{ fontSize: 14.5, fontWeight: 600, color: "#B42318" }}>{st.err}</div>}
+        <div style={{ display: "flex", gap: 10, justifyContent: "flex-end" }}>
+          <button type="button" data-daves-pc-save-close onClick={() => setOpen(false)} disabled={!!(st && st.busy)} style={{ ...btn, background: NL.PANEL, color: NL.INK }}>{st && st.ok ? "Done" : "Cancel"}</button>
+          {!(st && st.ok) && <button type="button" data-daves-pc-save-go onClick={save} disabled={!!(st && st.busy)} style={{ ...btn, background: NAVY, color: "#fff", opacity: st && st.busy ? 0.6 : 1 }}>Save</button>}
+        </div></div></div>, document.body)}
+  </>);
+}
 function CasePhotosButton({ order, data }) {
   const [open, setOpen] = useState(false); const [big, setBig] = useState(null);
   const { rows, urls } = useCasePhotoRows(order.id);
@@ -4457,6 +4544,7 @@ function CasePhotosButton({ order, data }) {
       <div style={{ flex: "none", display: "flex", alignItems: "center", gap: 10, padding: "calc(env(safe-area-inset-top, 0px) + 12px) 16px 12px", background: NAVY, color: "#fff" }}>
         <div style={{ flex: 1, minWidth: 0 }}><div style={{ fontSize: 18, fontWeight: 700 }}>Case photos</div>
           <div style={{ fontSize: 13, opacity: 0.85, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{order.id} · {order.customer}{n ? ` · ${n} photo${n === 1 ? "" : "s"}` : ""}</div></div>
+        {isDavesPc() && <div style={{ display: "flex", width: 200 }}><DavesPcSaveButton order={order} style={{ minHeight: 40 }} /></div>}
         <button type="button" data-case-photos-close onClick={() => setOpen(false)} style={{ height: 40, padding: "0 16px", borderRadius: 20, border: 0, background: "#fff", color: NAVY, fontSize: 15, fontWeight: 700, fontFamily: "inherit", cursor: "pointer" }}>Close</button></div>
       <div style={{ flex: 1, overflowY: "auto", WebkitOverflowScrolling: "touch", padding: "14px 16px calc(env(safe-area-inset-bottom, 0px) + 24px)" }}>
         <div style={{ maxWidth: 720, margin: "0 auto" }}>
@@ -22600,7 +22688,7 @@ function OrderPackingSection({ order, data, setData, onBack, highlightBoxes = nu
             the same one we use for shipping manifest should be used for packing list". On the new phone page it's the
             compact row under Check order (packRow), beside the case labels. */}
         {!tilesOnPack && <PackingListStrip data={data} order={order} onPrint={() => printPackingListSheet(order, caseRows, setData)} docHtml={() => packingListDoc(order, caseRows)} />}
-        {!tilesOnPack && <div className="no-print" data-case-photos-row style={{ display: "flex", margin: "0 0 10px" }}><div style={{ width: 230, display: "flex" }}><CasePhotosButton order={order} data={data} /></div><div style={{ width: 230, display: "flex", marginLeft: 10 }}><PalletsButton order={order} data={data} /></div></div>}
+        {!tilesOnPack && <div className="no-print" data-case-photos-row style={{ display: "flex", margin: "0 0 10px" }}><div style={{ width: 230, display: "flex" }}><CasePhotosButton order={order} data={data} /></div><div style={{ width: 230, display: "flex", marginLeft: 10 }}><PalletsButton order={order} data={data} /></div>{isDavesPc() && <div style={{ width: 230, display: "flex", marginLeft: 10 }}><DavesPcSaveButton order={order} /></div>}</div>}
         {/* THE FLOOR NOTE ONLY (22 Sep 2026) — office notes stay on the order card.
             CLAMPED TO THREE LINES. Order notes grow — Avrupa's carries the whole
             history of an amendment — and the full text was the first thing you
