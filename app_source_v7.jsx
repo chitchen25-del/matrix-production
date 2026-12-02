@@ -627,7 +627,7 @@ const SUPABASE_ANON_KEY = "sb_publishable_ZVnaPefnAgf4KfrBFkCmzw_3GfhiAnY";
    on the Admin screen so it can be read out over the phone.
    BUMP THIS on every deploy — and version.txt is generated from it by the
    build, so bumping it here is the only place it needs doing. */
-const APP_VERSION = "2026-12-01.3";
+const APP_VERSION = "2026-12-02.1";
 
 // Single place the Supabase client is built, so the version header can't be
 // applied to the sign-in path and forgotten on the auto-reconnect path.
@@ -26427,8 +26427,17 @@ function useDraftForm(draftKey, blank, opts = {}) {
   // Resetting to blank is how every submit handler already signals "this
   // entry is done", so the draft clears itself on a successful save with
   // no change needed at any call site.
-  const setFormTracked = (next) => { setRestored(false); setForm(next); };
-  const discardDraft = () => { setRestored(false); setForm(blank); };
+  /* WRITTEN AS IT'S SET, NOT AFTER THE SCREEN DRAWS (admin, 2 Dec 2026: Dave booked a lot, came back to Bonding and the
+     form still held the lot he'd just booked — its "how many" and, worked out again, the NEXT cases — so he took those for
+     what he'd booked). A save that jumps straight to another screen (Bonding → Packing) takes this screen away before the
+     effect above can write the cleared form, so the draft kept the booked entry and brought it back. The draft is now
+     written with the new form itself, whatever happens to the screen next. */
+  const writeNow = (f) => { try { if (JSON.stringify(f) === blankJson) draftRemove(storageKey); else draftSetRaw(storageKey, JSON.stringify({ at: new Date().toISOString(), form: f })); } catch { /* storage full */ } };
+  /* Worked out here, from the newest form, not inside React's updater: an update queued on a screen that is about to go is
+     simply dropped, updater and all. latest.current is the newest form set, so several changes in one tap still chain. */
+  const latest = useRef(form); latest.current = latest.pending || form; latest.pending = null;
+  const setFormTracked = (next) => { setRestored(false); const f = typeof next === "function" ? next(latest.current) : next; latest.current = f; latest.pending = f; writeNow(f); setForm(f); };
+  const discardDraft = () => { setRestored(false); latest.current = blank; latest.pending = blank; writeNow(blank); setForm(blank); };
   return [form, setFormTracked, restored, discardDraft];
 }
 
@@ -35326,6 +35335,10 @@ function BondingEntrySteps({ form, setForm, availableBatches = [], allBondingRun
     if (hit.length === 1) pickReel(hit[0]);
   }, [reelQuery, availableBatches]);
   const reelChosen = !!String(form.baselineBatchCode || "").trim();
+  /* JUST LOGGED, NOTHING NEXT YET (admin, 2 Dec 2026: Dave books a lot, the save shows its cases — then the form, still on
+     the same reel, straight away showed "→ case …" for the NEXT lot and he took that for what he'd just booked). After a
+     save the reel stays chosen, but step 3 works nothing out until the next "how many" is typed. */
+  const afterSave = !!form.afterSaveReel && form.afterSaveReel === form.baselineBatchCode && !(made > 0);
   const boxesLeftOnReel = reel && mpb > 0 ? Math.floor((Number(reel.remaining) || 0) / mpb) : null;
   /* THE ENTRY FOLLOWS ITS REEL. (23 Sep 2026, Dave's screen: reel PBLI62201 is 0.30 x 1.00, but step 3 offered
      WO-0018 "needs 1 — case 5", the 0.30 x 1.40 plan, and the 1.40 run's box code. The reel had no size when it was
@@ -35487,7 +35500,7 @@ function BondingEntrySteps({ form, setForm, availableBatches = [], allBondingRun
 
         <BondStep n={3} q="Where do they go?"
           hint={<>Every order needing this size, most urgent first, filled in already. <span style={{ color: INK, fontWeight: 500 }}>Type over a number to change where they go</span> — the shelf takes what's left. The box comes from the order.</>}>
-          {!reelChosen ? <div data-bond-need-reel style={{ fontSize: 14, color: INK_MUTED }}>Choose the reel in step 1 first — tap it in the list under the box. Nothing is worked out here until then.</div> : <>
+          {!reelChosen ? <div data-bond-need-reel style={{ fontSize: 14, color: INK_MUTED }}>Choose the reel in step 1 first — tap it in the list under the box. Nothing is worked out here until then.</div> : afterSave ? <div data-bond-after-save style={{ fontSize: 14, color: INK_MUTED }}>Saved. Type how many came off in step 2 for the next lot — where they go shows here then.</div> : <>
           {/* SAY WHAT IS ACTUALLY MISSING. (Chris, 9 Sep, PBLI60806)
               A reel that is on the system with no product size gets picked
               fine and then this said "Pick the reel first" — he had. The
@@ -37824,7 +37837,7 @@ function BondingLineView({ data, setData, jumpToPacking }) {
     setForm(f => reelFinished
       ? { ...blank, date: f.dateSetByHand ? f.date : todayISO(), dateSetByHand: !!f.dateSetByHand, timeOfDay: nowHHMM() }
       : { ...blank, date: f.dateSetByHand ? f.date : todayISO(), dateSetByHand: !!f.dateSetByHand, range: f.range, size: f.size, pt: f.pt,
-          baselineBatchCode: f.baselineBatchCode, evaCode: f.evaCode, tapeCode: f.tapeCode,
+          baselineBatchCode: f.baselineBatchCode, afterSaveReel: f.baselineBatchCode, evaCode: f.evaCode, tapeCode: f.tapeCode,
           metersPerBox: f.metersPerBox, packageType: f.packageType, boxTypeId: f.boxTypeId,
           shelfBoxTypeId: f.shelfBoxTypeId, location: f.location, checked: f.checked, timeOfDay: nowHHMM() });
 
