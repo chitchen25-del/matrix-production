@@ -627,7 +627,7 @@ const SUPABASE_ANON_KEY = "sb_publishable_ZVnaPefnAgf4KfrBFkCmzw_3GfhiAnY";
    on the Admin screen so it can be read out over the phone.
    BUMP THIS on every deploy — and version.txt is generated from it by the
    build, so bumping it here is the only place it needs doing. */
-const APP_VERSION = "2026-12-02.1";
+const APP_VERSION = "2026-12-02.2";
 
 // Single place the Supabase client is built, so the version header can't be
 // applied to the sign-in path and forgotten on the auto-reconnect path.
@@ -18841,9 +18841,31 @@ function GlueLineScheduleView({ data, setData }) {
     return allNeedRows.filter(r => (r.breakdown || []).some(b => b.orderId === scheduleOrderId));
   }, [allNeedRows, scheduleOrderId]);
   const scheduleOrder = (data.orders || []).find(o => o.id === scheduleOrderId) || null;
-  const orderNeedFor = (r) => (r.breakdown || [])
-    .filter(b => b.orderId === scheduleOrderId)
+  const orderNeedFor = (r, id = scheduleOrderId) => (r.breakdown || [])
+    .filter(b => b.orderId === id)
     .reduce((t, b) => t + (Number(b.qty) || 0), 0);
+  /* OTHER ORDERS ON THE SAME SIZES (admin, 2 Dec 2026: "select an order, and have it show any other orders I choose if they
+     have same size as the primary order"). With a main order chosen, every other order waiting on any of ITS sizes is
+     listed; the ones ticked are planned alongside it — each size row says how many boxes are for the main order and for
+     each ticked one. The rows stay the main order's sizes: an order is only offered for the sizes it shares. */
+  const [alsoIds, setAlsoIds] = React.useState([]);
+  React.useEffect(() => { setAlsoIds([]); }, [scheduleOrderId]);
+  const sharedOrders = React.useMemo(() => {
+    if (!scheduleOrderId) return [];
+    const by = new Map();
+    for (const r of needRows) for (const b of (r.breakdown || [])) {
+      if (!b.orderId || b.orderId === scheduleOrderId || !(Number(b.qty) > 0)) continue;
+      const e = by.get(b.orderId) || { id: b.orderId, customer: b.customer || "", sizes: new Set(), boxes: 0, due: b.dueDate || null };
+      e.sizes.add(r.spec); e.boxes += Number(b.qty) || 0; by.set(b.orderId, e);
+    }
+    return [...by.values()].map(e => ({ ...e, sizes: e.sizes.size }))
+      .sort((a, b) => b.sizes - a.sizes || String(a.due || "9999").localeCompare(String(b.due || "9999")) || a.id.localeCompare(b.id));
+  }, [needRows, scheduleOrderId]);
+  const alsoShown = alsoIds.filter(id => sharedOrders.some(o => o.id === id));
+  const forOrders = scheduleOrderId ? [scheduleOrderId, ...alsoShown] : [];
+  const forParts = (r) => forOrders.map(id => ({ id, qty: orderNeedFor(r, id) })).filter(x => x.qty > 0);
+  const forTotal = (r) => forParts(r).reduce((t, x) => t + x.qty, 0);
+  const toggleAlso = (id) => setAlsoIds(a => a.includes(id) ? a.filter(x => x !== id) : [...a, id]);
   const unrankable = unrankableOrders(effectiveOrders, data.lineItems, data.bondingRuns, data.stockPicks);
 
   /* Metres per die, not just how many specs.
@@ -19072,6 +19094,36 @@ function GlueLineScheduleView({ data, setData }) {
           </span>
         )}
       </div>
+      {scheduleOrderId && needRows.length > 0 && (
+        <div className="no-print mb-3 px-3 py-2.5" data-gls-also style={{ background: "#F7F8FB", border: `1px solid ${BORDER}`, borderRadius: 6 }}>
+          {sharedOrders.length === 0 ? (
+            <span className="text-xs" style={{ color: INK_MUTED }}>No other order is waiting on {scheduleOrderId}'s sizes.</span>
+          ) : (<>
+            <div className="text-xs mb-2" style={{ color: INK_MUTED }}>
+              <b style={{ color: INK }}>Same sizes as {scheduleOrderId}</b> — tick the orders to plan alongside it. Only the sizes they share with {scheduleOrderId} show.
+            </div>
+            <div className="flex flex-wrap gap-2">
+              {sharedOrders.map(o => {
+                const on = alsoShown.includes(o.id);
+                return (
+                  <button key={o.id} data-gls-also-order={o.id} aria-pressed={on} onClick={() => toggleAlso(o.id)}
+                    style={{ minHeight: 36, padding: "4px 10px", borderRadius: 6, cursor: "pointer", textAlign: "left", fontSize: 13,
+                             border: `1px solid ${on ? NAVY : BORDER}`, background: on ? NAVY : "#fff", color: on ? "#fff" : INK }}>
+                    <span style={{ fontWeight: 700 }}>{on ? "✓ " : ""}{o.id}</span> {o.customer}
+                    <span style={{ opacity: 0.8 }}> · {o.sizes} size{o.sizes === 1 ? "" : "s"} · {o.boxes} box{o.boxes === 1 ? "" : "es"}{o.due ? ` · due ${o.due}` : ""}</span>
+                  </button>
+                );
+              })}
+            </div>
+            {alsoShown.length > 0 && (
+              <button onClick={() => setAlsoIds([])} className="text-xs mt-2"
+                style={{ background: "none", border: "none", color: NAVY, cursor: "pointer", fontWeight: 600, padding: 0 }}>
+                untick all
+              </button>
+            )}
+          </>)}
+        </div>
+      )}
 
       {showMakeList && <GlueMakeListPanel data={data} setData={setData} orders={effectiveOrders} scheduleOrder={scheduleOrder} />}
 
@@ -19104,13 +19156,23 @@ function GlueLineScheduleView({ data, setData }) {
               )}
               <table className="w-full text-sm">
                 <thead><tr style={{ background: NAVY, color: "#fff" }}>
-                  <Th>Product spec</Th><ThR w={110}>Boxes to make</ThR><ThR w={120}>Glue-lined m</ThR>
+                  <Th>Product spec</Th>{scheduleOrderId && <ThR w={170}>For {alsoShown.length ? "these orders" : scheduleOrderId}</ThR>}<ThR w={110}>Boxes to make</ThR><ThR w={120}>Glue-lined m</ThR>
                   <ThR w={150}>Still to glue-line m</ThR><Th w={80}>Priority</Th><Th w={110}>Due</Th>
                 </tr></thead>
                 <tbody>
                   {s.rows.map((r, i) => (
                     <tr key={r.spec} className={i % 2 ? "" : "bg-black/[0.015]"} style={{ borderTop: `1px solid ${BORDER}` }}>
                       <td className="px-3 py-1.5 no-wrap"><Spec s={r.spec} /></td>
+                      {scheduleOrderId && (
+                        <td className="text-right px-3" data-gls-for={r.spec}>
+                          <b>{forTotal(r)}</b>
+                          {alsoShown.length > 0 && (
+                            <span className="block" style={{ fontSize: 11, color: INK_MUTED, whiteSpace: "nowrap" }}>
+                              {forParts(r).map(x => `${x.id} ${x.qty}`).join(" · ")}
+                            </span>
+                          )}
+                        </td>
+                      )}
                       {/* The shortfall in boxes, with what is already made said
                           under it — the whole need on its own read as untouched
                           however much was on the reel rack. (Chris, 15 Sep 2026) */}
@@ -19140,7 +19202,7 @@ function GlueLineScheduleView({ data, setData }) {
                       <td className="px-3">{r.earliestDueDate || "—"}</td>
                     </tr>
                   ))}
-                  {s.rows.length === 0 && <Empty colSpan={6}>No outstanding orders currently need {s.label}.</Empty>}
+                  {s.rows.length === 0 && <Empty colSpan={scheduleOrderId ? 7 : 6}>No outstanding orders currently need {s.label}.</Empty>}
                 </tbody>
               </table>
             </Panel>
@@ -19179,15 +19241,21 @@ function GlueLineScheduleView({ data, setData }) {
                 {new Date().toLocaleDateString("en-GB", { weekday: "long", year: "numeric", month: "long", day: "numeric" })} · Most urgent first, by priority then due date
                 {selectedGroup ? ` · ${s.rows.length} size${s.rows.length === 1 ? "" : "s"}, ${s.rows.reduce((t, r) => t + (Number(r.stillToGlueLine) || 0), 0).toLocaleString()}m` : ""}
               </div>
+              {scheduleOrderId && (
+                <div style={{ fontSize: 13, color: INK, marginTop: 2 }} data-gls-print-for>
+                  For {scheduleOrderId}{scheduleOrder ? ` (${scheduleOrder.customer})` : ""}{alsoShown.length ? `, with ${alsoShown.map(id => { const o = sharedOrders.find(x => x.id === id); return o && o.customer ? `${id} (${o.customer})` : id; }).join(", ")} on the same sizes` : ""}
+                </div>
+              )}
               <table className="w-full text-sm" style={{ marginTop: 16, marginBottom: 18 }}>
                 <thead><tr style={{ background: NAVY, color: "#fff" }}>
-                  <Th>Product spec</Th><ThR w={90}>Qty needed</ThR><ThR w={120}>Glue-lined m</ThR>
+                  <Th>Product spec</Th>{scheduleOrderId && <ThR w={150}>For {alsoShown.length ? "these orders" : scheduleOrderId}</ThR>}<ThR w={90}>Qty needed</ThR><ThR w={120}>Glue-lined m</ThR>
                   <ThR w={150}>Still to glue-line m</ThR><Th w={80}>Priority</Th><Th w={110}>Due</Th>
                 </tr></thead>
                 <tbody>
                   {s.rows.map((r) => (
                     <tr key={r.spec} style={{ borderTop: `1px solid ${BORDER}` }}>
                       <td className="px-3 py-1.5"><Spec s={r.spec} /></td>
+                      {scheduleOrderId && <td className="text-right px-3"><b>{forTotal(r)}</b>{alsoShown.length > 0 && <span className="block" style={{ fontSize: 10 }}>{forParts(r).map(x => `${x.id} ${x.qty}`).join(" · ")}</span>}</td>}
                       <td className="text-right px-3">{r.qtyNeeded}</td>
                       <td className="text-right px-3">{r.glueLinedMeters}</td>
                       <td className="text-right px-3 font-medium">{r.stillToGlueLine}</td>
