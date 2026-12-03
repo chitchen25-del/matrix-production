@@ -627,7 +627,7 @@ const SUPABASE_ANON_KEY = "sb_publishable_ZVnaPefnAgf4KfrBFkCmzw_3GfhiAnY";
    on the Admin screen so it can be read out over the phone.
    BUMP THIS on every deploy — and version.txt is generated from it by the
    build, so bumping it here is the only place it needs doing. */
-const APP_VERSION = "2026-12-03.3";
+const APP_VERSION = "2026-12-03.4";
 
 // Single place the Supabase client is built, so the version header can't be
 // applied to the sign-in path and forgotten on the auto-reconnect path.
@@ -35222,13 +35222,20 @@ function BondingEntrySteps({ form, setForm, availableBatches = [], allBondingRun
 
   // --- defaults the app can supply ------------------------------------
   // Previous run's EVA and tape, once, into an empty form.
-  const lastRun = useMemo(() => [...(allBondingRuns || [])].filter(r => !r.deleted && !r.packingOnly)
-    .sort((a, b) => `${b.date || ""} ${b.timeOfDay || ""}`.localeCompare(`${a.date || ""} ${a.timeOfDay || ""}`))[0] || null, [allBondingRuns]);
+  /* THE LAST ENTRY MADE, NOT THE LATEST DATE (admin, 3 Dec 2026: "keep the last entries on tape and EVA codes for
+     bonding"). This took the run with the latest DATE — and a run typed in on 16 Sep with the date 25 Dec 2026 (no codes)
+     sat at the top of that list, so the codes came back blank. It's now the run entered most recently that has a code,
+     never one dated in the future. An EVA that ran out on that run isn't carried — the next run is on a new EVA reel. */
+  const lastRun = useMemo(() => { const today = todayISO();
+    const enteredAt = (r) => Date.parse(r.createdAt || "") || timestampFromUid(r.id) || Date.parse(`${r.date || ""}T${r.timeOfDay || "00:00"}`) || 0;
+    return [...(allBondingRuns || [])].filter(r => !r.deleted && !r.packingOnly && String(r.date || "") <= today
+        && (String(r.evaCode || "").trim() || String(r.tapeCode || "").trim()))
+      .sort((a, b) => enteredAt(b) - enteredAt(a))[0] || null; }, [allBondingRuns]);
   useEffect(() => {
     if (!lastRun) return;
     setForm(f => {
       const n = { ...f };
-      if (!String(f.evaCode || "").trim() && lastRun.evaCode) n.evaCode = lastRun.evaCode;
+      if (!String(f.evaCode || "").trim() && lastRun.evaCode && !lastRun.evaCleared) n.evaCode = lastRun.evaCode;
       if (!String(f.tapeCode || "").trim() && lastRun.tapeCode) n.tapeCode = lastRun.tapeCode;
       return n;
     });
@@ -36867,7 +36874,7 @@ function BondingLineView({ data, setData, jumpToPacking }) {
       detail: heldDetail(f, `Stopped by: ${why}`) }));
     logBondEvent("bonding_fix", `Left for the office: ${why}`);
     setAddError(""); setAddFixes([]); setPendingAdd(null); setHeldFromId(null);
-    setForm(x => ({ ...blank, date: x.dateSetByHand ? x.date : todayISO(), dateSetByHand: !!x.dateSetByHand, timeOfDay: nowHHMM() }));
+    setForm(x => ({ ...blank, date: x.dateSetByHand ? x.date : todayISO(), dateSetByHand: !!x.dateSetByHand, timeOfDay: nowHHMM(), evaCode: x.evaCode || "", tapeCode: x.tapeCode || "" }));
     try { if (typeof window !== "undefined") setTimeout(() => window.alert("Left for the office. Keep those boxes together on the side — the office will log them."), 0); } catch (e) { /* tests */ }
   };
   const heldEntries = (data.issues || []).filter(i => i && !i.deleted && !i.resolvedAt && i.kind === "held_bonding" && heldEntryOf(i));
@@ -37945,10 +37952,12 @@ function BondingLineView({ data, setData, jumpToPacking }) {
       const runsAfter = [...(data.bondingRuns || []).filter(r => !r.deleted), ...newRuns];
       return !!(b && Number(b.meterage || 0) > 0 && batchMeterageUsed(runsAfter, batchCode) >= Number(b.meterage));
     })();
+    /* The EVA and tape codes stay for the next entry, reel finished or not (admin, 3 Dec 2026) — unless that EVA ran out. */
+    const codesOf = (f) => ({ evaCode: f.evaCleared === "Yes" ? "" : (f.evaCode || ""), tapeCode: f.tapeCode || "" });
     setForm(f => reelFinished
-      ? { ...blank, date: f.dateSetByHand ? f.date : todayISO(), dateSetByHand: !!f.dateSetByHand, timeOfDay: nowHHMM() }
+      ? { ...blank, date: f.dateSetByHand ? f.date : todayISO(), dateSetByHand: !!f.dateSetByHand, timeOfDay: nowHHMM(), ...codesOf(f) }
       : { ...blank, date: f.dateSetByHand ? f.date : todayISO(), dateSetByHand: !!f.dateSetByHand, range: f.range, size: f.size, pt: f.pt,
-          baselineBatchCode: f.baselineBatchCode, afterSaveReel: f.baselineBatchCode, evaCode: f.evaCode, tapeCode: f.tapeCode,
+          baselineBatchCode: f.baselineBatchCode, afterSaveReel: f.baselineBatchCode, ...codesOf(f),
           metersPerBox: f.metersPerBox, packageType: f.packageType, boxTypeId: f.boxTypeId,
           shelfBoxTypeId: f.shelfBoxTypeId, location: f.location, checked: f.checked, timeOfDay: nowHHMM() });
 
@@ -38486,7 +38495,7 @@ function BondingLineView({ data, setData, jumpToPacking }) {
               <BondingSpecFields values={form} setValues={setForm} listId="size-catalog-bonding" />
           <BondingRestFields values={form} setValues={setForm} orderOptions={orderOptions} availableBatches={availableBatches} existingBoxCodes={bondingRuns.map(r => r.boxNumber).filter(Boolean)} allBondingRuns={bondingRuns} knownBatchCodes={knownBatchCodes} onUnknownBatch={handleUnknownBatch} materials={data.materials && data.materials.length ? data.materials : DEFAULT_MATERIALS} lineItems={data.lineItems} evaRuns={data.evaRuns} fullData={data} />
             </>)}>
-            <DraftRestoredBanner show={draftRestored} onDiscard={discardDraft} />
+            <DraftRestoredBanner show={draftRestored} onDiscard={() => { const keep = { evaCode: form.evaCode || "", tapeCode: form.tapeCode || "" }; discardDraft(); setForm(f => ({ ...f, ...keep })); }} />
             <DraftRestoredBanner persist={false} show={editRestored} onDiscard={discardEdit}
               message="Unfinished edit restored — a row below is still open with unsaved changes." action="Discard edit" />
           </BondingEntrySteps>
