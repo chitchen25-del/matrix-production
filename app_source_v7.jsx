@@ -627,7 +627,7 @@ const SUPABASE_ANON_KEY = "sb_publishable_ZVnaPefnAgf4KfrBFkCmzw_3GfhiAnY";
    on the Admin screen so it can be read out over the phone.
    BUMP THIS on every deploy — and version.txt is generated from it by the
    build, so bumping it here is the only place it needs doing. */
-const APP_VERSION = "2026-12-02.4";
+const APP_VERSION = "2026-12-03.1";
 
 // Single place the Supabase client is built, so the version header can't be
 // applied to the sign-in path and forgotten on the auto-reconnect path.
@@ -7683,7 +7683,10 @@ function gtZeroAll() { try { return JSON.parse(localStorage.getItem("mxGapZero")
    very picture zeroed at 2.85 — so no zero was found for "lamp" and the trace fell back to the plain reading, 2.75, marked not
    zeroed. A zero of the same size under the other light still holds when the picture now is the same size as the zero's (overall
    width within GAUGE_SIZE_MAX): same camera, same strips, same pixels. */
-function gtZeroNow() { const all = gtZeroAll(), key = gtZeroKey(), z = gaugeZeroFind(all, key); if (z) return z;
+/* a size read by its light (gapLooseFor) only takes a zero made that way (z.m "area", 3 Dec 2026) — an old zero is a different ruler */
+function gtZeroAllFor() { const all = gtZeroAll(); if (!gapLooseFor(GT_REC.cfg && GT_REC.cfg.spec)) return all;
+  const out = {}; for (const [k, v] of Object.entries(all)) if (v && v.m === "area") out[k] = v; return out; }
+function gtZeroNow() { const all = gtZeroAllFor(), key = gtZeroKey(), z = gaugeZeroFind(all, key); if (z) return z;
   const [sp, lt] = String(key).split("|"), other = `${sp}|${lt === "backlight" ? "lamp" : "backlight"}`, o = gaugeZeroFind(all, other); if (!o) return null;
   const m = gaugeMedian(GT_REC.gaugeHist || [], Date.now()); if (!m || !(m.tot > 0) || Math.abs(m.tot / o.tot - 1) > GAUGE_SIZE_MAX) return null;
   return o; }
@@ -7697,6 +7700,7 @@ function gtGaugeZero(handIn) {
   const m = gaugeMedian(GT_REC.gaugeHist || [], Date.now()); if (!m) return { ok: false, why: "The camera has to see both strips steadily while you measure." };
   const key = gtZeroKey(), prev = gtZeroNow(), res = gaugeRezero(prev, m, hand, Number(GT_REC.cfg && GT_REC.cfg.widthMm) || gtWidthMmNow(), { key, by: currentActor() || null });
   if (!res.zero) return { ok: false, why: res.why };
+  if (gapLooseFor(GT_REC.cfg && GT_REC.cfg.spec)) res.zero.m = "area";
   gtZeroSave(res.zero);
   /* a calliper reading is the truth now — nothing from before it is asked about after a stop */
   GT_REC.gaugeAtStop = null; GT_REC.gaugeLastGood = null; GT_REC.gaugeAfterStop = null; GT_REC.gaugeAsk = null;
@@ -7902,7 +7906,13 @@ function gtReadOnce() {
   /* the size's own share of the width, so the right pair of strips is taken when there's a choice (14 Oct 2026) */
   const expShare = GT_REC.cfg.lim && widthMm > 0 ? nomOf(GT_REC.cfg.lim) / widthMm : null;
   const nowR = Date.now();
-  let r = newOn ? readBandNew(px, w, bh, { prefer: GT_REC.sigKeep || null, expect: expShare, prev: GT_REC.rdPrev || null, now: nowR, widthMm })
+  /* THE GAP BY ITS LIGHT (3 Dec 2026, admin on PX Plus 0.30: "I need this system to work for this size, help to fix the underlying
+     problem"). On these thin strips each strip's wall is a band about 5 pixels wide that flips between dark and lit as the strip
+     rocks, and the edge was put on one side of the band or the other — 4–5 pixels, about 0.03 mm, picture to picture. For these
+     sizes the gap is measured by how much light it lets through between the strips (mx_gapread.js, area), which a half-lit wall
+     moves by half as much and a band that flips whole moves far less. Zeros made the old way don't count for these sizes. */
+  const looseR = gapLooseFor(GT_REC.cfg.spec);
+  let r = newOn ? readBandNew(px, w, bh, { prefer: GT_REC.sigKeep || null, expect: expShare, prev: GT_REC.rdPrev || null, now: nowR, widthMm, area: !!looseR })
     : readBand(px, w, bh, colour, widthMm, GT_REC.sigKeep || null, expShare, gtBackHelp());
   /* strips that only their colour tells apart (12 Oct 2026) — the old reader's colour fall-back */
   if (newOn && !r.ok && rgb) { const o = readBand(px, w, bh, colour, widthMm, GT_REC.sigKeep || null, expShare, gtBackHelp()); if (o.ok && o.signal === "colour") r = o; }
@@ -8103,7 +8113,7 @@ function gtReadOnce() {
      clip can be read again and compared reading for reading (12 Oct 2026) */
   if (GT_REC.clip && GT_REC.clip.reads && GT_REC.clip.reads.length < 3000) { const r1 = (x) => Math.round(x * 10) / 10;
     GT_REC.clip.reads.push({ t: now - GT_REC.clip.started, vt: Math.round((v.currentTime || 0) * 1000), e: r.ok && r.edges ? [r1(r.edges.a0), r1(r.edges.a1), r1(r.edges.b0), r1(r.edges.b1)] : null,
-      g: r.ok && r.gap > 0 ? Math.round(r.gap * 1000) / 1000 : null, sh: g > 0 ? Math.round(g * 1000) / 1000 : null, cp: corrPx || 0, ref: r.refused || null, mm: mmPerPx ? Math.round(mmPerPx * 1e6) / 1e6 : null, mv: moving, sig: r.signal || null, ...(r.reader === "new" ? { rd: "new", shp: r.sharp, ct: r.contrast, q: gate || null } : {}) }); }
+      g: r.ok && r.gap > 0 ? Math.round(r.gap * 1000) / 1000 : null, sh: g > 0 ? Math.round(g * 1000) / 1000 : null, cp: corrPx || 0, ref: r.refused || null, mm: mmPerPx ? Math.round(mmPerPx * 1e6) / 1e6 : null, mv: moving, sig: r.signal || null, ...(r.reader === "new" ? { rd: "new", shp: r.sharp, ct: r.contrast, q: gate || null } : {}), ...(r.halfway && r.halfway.area && r.halfway.ed ? { ed: r.halfway.ed } : {}) }); }
   if (GT_REC.recording) {
     /* readings that stopped (the PC asleep, the browser held back) are said on the trace, not hidden */
     const prev = GT_REC.samples[GT_REC.samples.length - 1];
