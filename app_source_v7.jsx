@@ -627,7 +627,7 @@ const SUPABASE_ANON_KEY = "sb_publishable_ZVnaPefnAgf4KfrBFkCmzw_3GfhiAnY";
    on the Admin screen so it can be read out over the phone.
    BUMP THIS on every deploy — and version.txt is generated from it by the
    build, so bumping it here is the only place it needs doing. */
-const APP_VERSION = "2026-12-04.3";
+const APP_VERSION = "2026-12-04.4";
 
 // Single place the Supabase client is built, so the version header can't be
 // applied to the sign-in path and forgotten on the auto-reconnect path.
@@ -3890,7 +3890,7 @@ function PhotoTakeButtons({ caseNum, onFile, primary = true, compact = false, la
   </span>);
 }
 const prMono = { fontFamily: "ui-monospace, 'SF Mono', Menlo, monospace", fontWeight: 600 };
-const prShort = (sp) => String(sp || "").replace(/\s+(2-3pt|3-4pt|6pt)$/i, "");
+const prShort = (sp) => String(sp || "").replace(/\s+(2-3pt|3-4pt|6pt|8pt)$/i, "");
 /* ONE THING THAT NEEDS YOU, with its fix */
 function PhotoIssueCard({ it, data, order, setData, onTake, onMsg, flat = false }) {
   /* flat: inside a case card that is already amber — no second box around it */
@@ -4837,7 +4837,7 @@ function OrderPhotoCheck({ order, data, setData, onClose, initialReads = null, w
   const v0 = stage === "result" ? photoOrderVerdict(data, order.id, forVerdict) : null;
   const orderIssues = cases.flatMap(n => { const k = checks[n]; return k && k.notOrder ? [...k.notOrder.map(x => ({ ...x, caseNum: n, kind: "notOrder" })), ...k.wrongTape.map(x => ({ ...x, caseNum: n, kind: "tape" }))] : []; });
   const hiddenCases = cases.filter(n => checks[n] && checks[n].state === "hidden");
-  const short = (sp) => String(sp || "").replace(/\s+(2-3pt|3-4pt|6pt)$/i, "");
+  const short = (sp) => String(sp || "").replace(/\s+(2-3pt|3-4pt|6pt|8pt)$/i, "");
   const tally = v0 ? photoOrderLines(data, order, v0.photoTotal) : null;
   /* lines short only count once every case has been read — an unread case isn't a short line */
   const linesShort = tally && v0 && !v0.failed.length && !v0.missingPhotos.length ? tally.lines.filter(l => !l.complete) : [], linesOver = tally ? tally.lines.filter(l => l.over > 0) : [];
@@ -6269,7 +6269,7 @@ function BoxLabelStudio({ data, setData }) {
           style={{ height: 40, padding: "0 18px", borderRadius: 10, border: 0, background: form === k ? "#fff" : "transparent", color: form === k ? NL.NAVY : NL.SUB, fontWeight: 600, fontSize: 15, fontFamily: NLT.FONT, boxShadow: form === k ? "0 1px 3px rgba(27,43,107,.18)" : "none" }}>{l}</button>)}</div>
       {usesPt && <><b style={{ fontSize: 15 }}>Points</b>
         <div style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center" }}>
-          {[...new Set(["2-3", "3-4", "6pt", catPt, normPt].filter(Boolean))].map(p => { const on = !ptOtherOn && curPt === p; return <button key={p} data-ls-pt={p} aria-pressed={on} onClick={() => { setPtOtherOn(false); setQPt(p); setMsg(null); }} style={chipS(on)}>
+          {[...new Set(["2-3", "3-4", "6pt", "8pt", catPt, normPt].filter(Boolean))].map(p => { const on = !ptOtherOn && curPt === p; return <button key={p} data-ls-pt={p} aria-pressed={on} onClick={() => { setPtOtherOn(false); setQPt(p); setMsg(null); }} style={chipS(on)}>
             {ptShow(p)}{p === catPt ? <span style={small}>· this size</span> : p === normPt ? <span style={small}>· kept for this size</span> : null}</button>; })}
           <button data-ls-pt-other aria-pressed={ptOtherOn} onClick={() => { setPtOtherOn(true); setMsg(null); }} style={chipS(ptOtherOn)}>Other…</button>
           {ptOtherOn && <input data-ls-pt-input autoFocus value={ptOtherV} onChange={e => setPtOtherV(e.target.value.slice(0, 12))} placeholder="e.g. 4-5" style={{ width: 90, height: 44, boxSizing: "border-box", borderRadius: 10, border: `2px solid ${NL.NAVY}`, padding: "0 10px", fontSize: 17, fontWeight: 700, fontFamily: NLT.FONT, color: NL.INK }} />}
@@ -6615,7 +6615,7 @@ function PlanLane({ title, colour, tasks, verb, jumpToOrder }) {
   // "PX Plus 0.50 x 2.10mm 2-3pt (24m)" → range, size, pt — the size carries the row.
   const splitSpec = (spec) => {
     const t = String(spec || "").replace(/\(\s*\d+(\.\d+)?\s*m\s*\)/gi, "").trim();
-    const pt = (t.match(/\b(2-3pt|3-4pt|4-6pt|6pt)\b/i) || [])[1] || null;
+    const pt = (t.match(/\b(2-3pt|3-4pt|4-6pt|6pt|8pt)\b/i) || [])[1] || null;
     const noPt = pt ? t.replace(pt, "").replace(/\s+/g, " ").trim() : t;
     const m = noPt.match(/^(.*?)\s*((?:k)?\d\.\d{1,2}\s*[xX×]\s*\d\.\d{1,2}(?:\s*mm)?.*)$/);
     if (m) return { range: m[1].trim(), size: m[2].replace(/\s*mm\b/i, "").replace(/\s*[xX]\s*/, " × ").trim(), pt };
@@ -8866,7 +8866,7 @@ function glueTraceWord(t) { return (t && t.stats && t.stats.traceNo) || "the tra
 function GlueTraceCard({ choice, put, sel, setSel, twiceAns, setTwiceAns, metres, spec, onUseSize, onSameReel, onJoin = null, countFactor = 1 }) {
   const [open, setOpen] = useState(false);
   const hm = (x) => { const ms = typeof x === "number" ? x : Date.parse(x || ""); return ms > 0 ? new Date(ms).toTimeString().slice(0, 5) : "—"; };
-  const plain = (x) => String(x || "").replace(/\s+(2-3pt|3-4pt|6pt)$/i, "");
+  const plain = (x) => String(x || "").replace(/\s+(2-3pt|3-4pt|6pt|8pt)$/i, "");
   const counted = (t) => Number(t && t.stats && t.stats.countedM) || 0;
   const linkBtn = { font: "inherit", background: "none", border: 0, padding: 0, color: "#1B2B6B", textDecoration: "underline", cursor: "pointer", fontSize: 14.5 };
   const bigBtn = (bg, fg = "#fff", bd = bg) => ({ font: "inherit", fontSize: 15.5, fontWeight: 600, minHeight: 48, padding: "0 16px", borderRadius: 8, border: `1px solid ${bd}`, background: bg, color: fg, cursor: "pointer" });
@@ -9027,7 +9027,7 @@ function GlueDayView({ data, setData, onClose, live = null }) {
     const st = bk.kind === "reel" ? { background: bk.ink[1], border: `2px solid ${bk.ink[0]}` } : bk.kind === "notrace" ? { background: "#fff", border: "2px dashed #B91C1C" }
       : bk.kind === "waiting" ? { background: "repeating-linear-gradient(135deg, #E8F3EC 0 10px, #F3FAF5 10px 20px)", border: "2px dashed #1E7F3C" } : { background: "repeating-linear-gradient(135deg, #FDE6D3 0 10px, #FBEBD9 10px 20px)", border: "2px solid #C2410C" };
     const title = bk.kind === "reel" || bk.kind === "notrace" ? bk.reel.batchNumber : bk.kind === "waiting" ? `${(bk.trace.stats && bk.trace.stats.traceNo) || "A trace"} waiting` : "On the line now";
-    const sub = `${String(bk.size || "").replace(/^PX Plus /, "").replace(/\s+(2-3pt|3-4pt|6pt)$/i, "")} · ${Math.round(bk.metres)} m${bk.kind === "live" ? " so far" : ""}`;
+    const sub = `${String(bk.size || "").replace(/^PX Plus /, "").replace(/\s+(2-3pt|3-4pt|6pt|8pt)$/i, "")} · ${Math.round(bk.metres)} m${bk.kind === "live" ? " so far" : ""}`;
     return <div key={bk.key} data-day-block={bk.kind} data-day-reel={bk.reel ? bk.reel.batchNumber : ""} title={`${title} · ${sub} · ${hhmm(bk.startMs)}–${hhmm(bk.endMs)}`} style={{ ...base, ...st }}>
       {wide ? <><div><div style={{ fontWeight: 700, fontSize: 15 }}>{title}</div><div style={{ fontSize: 13, color: "#3F4A60" }}>{sub}</div></div>
         {bk.trace && bk.kind === "reel" && (bk.endMs - bk.startMs) / span > 0.14 ? spark(bk.trace) : null}
@@ -9073,7 +9073,7 @@ function GlueDayView({ data, setData, onClose, live = null }) {
           <thead><tr style={{ color: "#5E6A82", fontSize: 14 }}><th style={th}>Reel</th><th style={th}>Size</th><th style={th}>Ran</th><th style={th}>Metres</th><th style={th}>In range</th><th style={th}>Mean gap</th><th style={th}></th></tr></thead>
           <tbody>{rows.map(bk => <tr key={bk.key} data-day-row={bk.reel ? bk.reel.batchNumber : bk.kind} style={{ borderTop: "1px solid #E2E6EE", background: bk.kind === "notrace" ? "#FFF5F4" : "transparent" }}>
             <td style={{ ...td, fontFamily: GT_MONO, fontWeight: 600 }}>{bk.reel ? bk.reel.batchNumber : bk.kind === "waiting" ? `${(bk.trace.stats && bk.trace.stats.traceNo) || "trace"} · waiting` : "on the line now"}</td>
-            <td style={td}>{String(bk.size || "—").replace(/\s+(2-3pt|3-4pt|6pt)$/i, "")}</td>
+            <td style={td}>{String(bk.size || "—").replace(/\s+(2-3pt|3-4pt|6pt|8pt)$/i, "")}</td>
             <td style={td}>{hhmm(bk.startMs)} – {bk.kind === "live" ? "now" : hhmm(bk.endMs)}</td>
             <td style={td}>{Math.round(bk.metres)}</td>
             {bk.kind === "notrace" ? <td style={{ ...td, color: "#B91C1C", fontWeight: 600 }} colSpan={2}>no trace of this size</td> : <>
@@ -9089,7 +9089,7 @@ function GlueDayView({ data, setData, onClose, live = null }) {
       return <div data-day-whybox role="dialog" aria-modal="true" aria-label="Why there is no trace" onClick={() => setWhy(null)} style={{ position: "fixed", inset: 0, zIndex: 9500, background: "rgba(3,6,9,.5)", display: "flex", alignItems: "flex-start", justifyContent: "center", padding: "60px 16px" }}>
         <div onClick={e => e.stopPropagation()} style={{ background: "#fff", borderRadius: 16, width: "100%", maxWidth: 620, padding: "20px 24px", display: "flex", flexDirection: "column", gap: 12 }}>
           <h2 style={{ margin: 0, fontSize: 22 }}>{why.reel.batchNumber} — no trace</h2>
-          <div style={{ fontSize: 16, lineHeight: 1.5 }}>No trace of {String(why.size || "").replace(/\s+(2-3pt|3-4pt|6pt)$/i, "")} went onto this reel. Between {hhmm(why.startMs)} and {hhmm(why.endMs)} the camera wasn't recording that size{w.length ? ", or its trace is still waiting for a reel" : ""}.</div>
+          <div style={{ fontSize: 16, lineHeight: 1.5 }}>No trace of {String(why.size || "").replace(/\s+(2-3pt|3-4pt|6pt|8pt)$/i, "")} went onto this reel. Between {hhmm(why.startMs)} and {hhmm(why.endMs)} the camera wasn't recording that size{w.length ? ", or its trace is still waiting for a reel" : ""}.</div>
           {w.length > 0 && <div style={{ display: "flex", flexDirection: "column", gap: 8 }}><div style={{ fontSize: 15, fontWeight: 600 }}>Waiting, of its size:</div>
             {w.map(t => <button key={t.id} data-day-why-put={t.id} onClick={() => { gtRelink(setData, t, why.reel); setWhy(null); }} style={btn({ textAlign: "left" })}>Put {(t.stats && t.stats.traceNo) || "the trace"} on it — {Math.round(Number((t.stats && t.stats.countedM) || t.metres) || 0)} m, {hhmm(Date.parse(t.startedAt))}–{hhmm(Date.parse(t.endedAt))}</button>)}</div>}
           <button onClick={() => setWhy(null)} style={btn({ alignSelf: "flex-start" })}>Close</button></div></div>; })()}
@@ -10090,7 +10090,7 @@ function GlueLinePortalView({ data, setData }) {
   const segReadings = (GT_REC.samples || []).some(s => s && s.g > 0);
   const nsSuggest = useMemo(() => {
     if (!ns) return [];
-    const out = [], seen = new Set(), push = (x) => { const v = String(x || "").replace(/\s+(2-3pt|3-4pt|6pt)$/i, "").trim(); const k = v.toLowerCase(); if (!v || seen.has(k) || (ns.from && !sizesDiffer(v, ns.from))) return; seen.add(k); out.push(v); };
+    const out = [], seen = new Set(), push = (x) => { const v = String(x || "").replace(/\s+(2-3pt|3-4pt|6pt|8pt)$/i, "").trim(); const k = v.toLowerCase(); if (!v || seen.has(k) || (ns.from && !sizesDiffer(v, ns.from))) return; seen.add(k); out.push(v); };
     try { const rows = glueLineNeedRowsAll(data.orders || [], data.lineItems || [], data.glueLineBatches || [], data.bondingRuns || [], data.stockPicks || [], data.ncrs || [], data.glueRuns || []);
       for (const r of rows) if (r && r.spec && (Number(r.neededMeters) || 0) > (Number(r.poolMetres) || 0)) push(r.spec); } catch (e) { /* the list is a help, not a gate */ }
     for (const x of recentSizes) push(x);
@@ -10441,7 +10441,7 @@ function GlueLinePortalView({ data, setData }) {
               <option value="">No — it waits for its reel</option>
               {unreeled.map(b => <option key={b.id} value={b.id}>{b.batchNumber} · {b.productSize} · {b.meterage} m</option>)}</select></label>}
           {has && <button data-pt-stop onClick={bin} style={small({ flex: "0 0 auto", alignSelf: "flex-start", minHeight: 48, borderColor: "#F3C7C1", background: "#FFF5F4", color: "#B91C1C" })}>{short ? `Only ${m.toFixed(0)} m — throw ${no} away` : `Throw ${no} away`}</button>}
-          <div style={{ fontSize: 15, color: "#3F4A60", borderTop: `1px solid ${P.line}`, paddingTop: 12, lineHeight: 1.45 }}>Nothing is thrown away unless you say. Stopping keeps {no} waiting, and only a {spec ? spec.replace(/\s+(2-3pt|3-4pt|6pt)$/i, "") : "reel of its size"} reel can take it. After a die, colour or pin change the next size starts from set-up, with its three checks.</div>
+          <div style={{ fontSize: 15, color: "#3F4A60", borderTop: `1px solid ${P.line}`, paddingTop: 12, lineHeight: 1.45 }}>Nothing is thrown away unless you say. Stopping keeps {no} waiting, and only a {spec ? spec.replace(/\s+(2-3pt|3-4pt|6pt|8pt)$/i, "") : "reel of its size"} reel can take it. After a die, colour or pin change the next size starts from set-up, with its three checks.</div>
         </div>, 720); })()}
 
       {linkId && <GapLinkPicker trace={traces.find(t => t.id === linkId)} data={data} setData={setData} onClose={() => setLinkId(null)} />}
@@ -12513,7 +12513,7 @@ function NewSizeCard({ data, setData, text, rangeHint = null, note = "", onAdded
     {open && <div data-newsize-form style={{ marginTop: 6, paddingTop: 6, borderTop: `1px solid ${NL.LINE}` }}>
       <div style={lab}>RANGE</div><div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>{NEW_SIZE_RANGES.map(r => <button type="button" key={r} data-newsize-range={r} onClick={() => set("range", r)} style={seg(g.range === r)}>{r}</button>)}</div>
       <div style={lab}>VARIANT</div><div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>{NEW_SIZE_VARIANTS.map(v => <button type="button" key={v || "plain"} data-newsize-variant={v || "plain"} onClick={() => set("variant", v)} style={seg((g.variant || "") === v)}>{v || "Plain"}</button>)}</div>
-      <div style={lab}>POINTS</div><div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>{["2-3pt", "3-4pt", "6pt"].map(v => <button type="button" key={v} data-newsize-pt={v} onClick={() => set("pt", v)} style={seg(g.pt === v)}>{v}</button>)}</div>
+      <div style={lab}>POINTS</div><div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>{["2-3pt", "3-4pt", "6pt", "8pt"].map(v => <button type="button" key={v} data-newsize-pt={v} onClick={() => set("pt", v)} style={seg(g.pt === v)}>{v}</button>)}</div>
       <div style={{ display: "flex", gap: 14, flexWrap: "wrap" }}>
         <div><div style={lab}>HEIGHT mm</div><input data-newsize-thick inputMode="decimal" value={g.thickness} onChange={e => set("thickness", e.target.value.replace(/[^\d.]/g, ""))} style={inp} /></div>
         <div><div style={lab}>GAP mm</div><input data-newsize-gap inputMode="decimal" value={g.gos} onChange={e => set("gos", e.target.value.replace(/[^\d.]/g, ""))} style={inp} /></div>
@@ -16384,7 +16384,7 @@ function OrdersView({ data, setData, mode = "active", initialExpandedId = null, 
                         <option value="">—</option>
                         <option value="2-3pt">2-3pt</option>
                         <option value="3-4pt">3-4pt</option>
-                        <option value="6pt">6pt</option>
+                        <option value="6pt">6pt</option><option value="8pt">8pt</option>
                       </Select>
                     </div>
                     <div style={{ width: 90 }}>
@@ -20072,7 +20072,7 @@ function CaseTile({ c, selected, onSelect, lit = false, onWay = {}, photoMark = 
   }).filter(p => (Number(p.outstanding) || 0) > 0 || p.coming > 0);
   const shortSize = (label) => {
     // "0.50 x 1.70 2-3pt" → size on the line, pt small beside it.
-    const m = label.match(/^(.*?)\s*(2-3pt|3-4pt|6pt)$/i);
+    const m = label.match(/^(.*?)\s*(2-3pt|3-4pt|6pt|8pt)$/i);
     return { size: (m ? m[1] : label).replace(/\s*x\s*/i, "×"), pt: m ? m[2] : null };
   };
   return (
@@ -21121,7 +21121,7 @@ function WeighCheckCard({ n, ck, hasWeight, onRetake, photoOnly = false }) {
   if (ck.state === "hidden") return box("#E8F3EC", "#9FCDAE", <span style={{ color: "#1E7F3C", fontWeight: 600 }}>✓ {ck.seen} of {ck.held} labels read — the weight says the other {ck.hidden} {ck.hidden === 1 ? "is" : "are"} there</span>);
   const onlyHidden = !ck.extra.length && ck.orderRight && ck.missing.length && !hasWeight;
   return box("#FFF6EC", "#F3D3AE", <>
-    {ck.notOrder.map((x, i) => <span key={"no" + i} style={{ color: RED, fontWeight: 600 }}><span style={mono}>{x.code}</span> × {x.n} — {x.product ? `${x.product.replace(/\s+(2-3pt|3-4pt|6pt)$/i, "")}, ` : ""}not on this order</span>)}
+    {ck.notOrder.map((x, i) => <span key={"no" + i} style={{ color: RED, fontWeight: 600 }}><span style={mono}>{x.code}</span> × {x.n} — {x.product ? `${x.product.replace(/\s+(2-3pt|3-4pt|6pt|8pt)$/i, "")}, ` : ""}not on this order</span>)}
     {ck.wrongTape.map((x, i) => <span key={"tp" + i} style={{ color: RED, fontWeight: 600 }}><span style={mono}>{x.code}</span> × {x.n} — {x.strong ? "strong tape on an ordinary order" : "not strong tape — this order is strong tape"}</span>)}
     {ck.unknown.filter(c => !ck.notOrder.some(x => x.code === c)).map(c => <span key={"un" + c} style={{ color: RED, fontWeight: 600 }}><span style={mono}>{c}</span> — not on the system</span>)}
     {ck.extra.filter(x => x.onSystem).map((x, i) => <span key={"ex" + i}><span style={mono}>{x.code}</span> × {x.n} in the photo, not recorded in this case</span>)}
@@ -24501,7 +24501,7 @@ function AddBoxInline({ data, setData, boxNumber, onAdded, startOpen = false, in
   /* The catalogue's own words for the size first (audit, 29 Sep 2026: "Speedy Crease #50 White (1.30mm)" from the range
      list was refused here though it IS Speedy Crease Metal #50 White), then the pt and the box length. */
   const baseName = size ? (reelNameFor(data, `${range === "Ken" ? "Speedy Crease" : range} ${size}`) || `${range === "Ken" ? "Speedy Crease" : range} ${size}`) : "";
-  const spec = catalogueName(data, size ? `${baseName}${pt && !/(2-3pt|3-4pt|6pt)$/i.test(baseName) ? " " + pt : ""}${metres ? ` (${metres}m)` : ""}`.trim() : "");
+  const spec = catalogueName(data, size ? `${baseName}${pt && !/(2-3pt|3-4pt|6pt|8pt)$/i.test(baseName) ? " " + pt : ""}${metres ? ` (${metres}m)` : ""}`.trim() : "");
   const n = Number(qty) || 0;
   /* THE CATALOGUE FORM (Chris, 29 Sep 2026: "I tried to add them via the stock search … it allowed me to type everything in
      then said not in the catalogue"). This form never gave the new run its catalogue form, so the catalogue gate refused
@@ -24532,7 +24532,7 @@ function AddBoxInline({ data, setData, boxNumber, onAdded, startOpen = false, in
      had no decimal point, so 20.25 couldn't be typed). Picking a size whose boxes come in one length fills that length in. */
   useEffect(() => {
     if (!size) return;
-    const base = catalogueName(data, `${baseName}${pt && !/(2-3pt|3-4pt|6pt)$/i.test(baseName) ? " " + pt : ""}`.trim());
+    const base = catalogueName(data, `${baseName}${pt && !/(2-3pt|3-4pt|6pt|8pt)$/i.test(baseName) ? " " + pt : ""}`.trim());
     const prod = (data.products || []).find(p0 => p0 && !p0.deleted && normalizeSpec(p0.displayName) === normalizeSpec(base));
     const boxes = prod ? (data.productForms || []).filter(f => f && !f.deleted && f.active !== false && f.productId === prod.id && /box/i.test(f.form || "")) : [];
     if (boxes.length === 1 && Number(boxes[0].metres) > 0) setMetres(String(boxes[0].metres));
@@ -24566,7 +24566,7 @@ function AddBoxInline({ data, setData, boxNumber, onAdded, startOpen = false, in
         <div style={{ width: 110 }}>
           <label className="text-xs block mb-1" style={{ color: INK_MUTED }}>pt</label>
           <Select value={pt} onChange={e => setPt(e.target.value)}>
-            <option value="">—</option>{["2-3pt", "3-4pt", "6pt"].map(x => <option key={x} value={x}>{x}</option>)}
+            <option value="">—</option>{["2-3pt", "3-4pt", "6pt", "8pt"].map(x => <option key={x} value={x}>{x}</option>)}
           </Select>
         </div>
         <div style={{ width: 100 }}>
@@ -26961,7 +26961,7 @@ function CustomSizesPanel({ data, setData }) {
        what's-being-made dialog opens so the product and its box form are written too.
        PX is its own range: "in the catalogue" only if a PX product of that name exists (a PX Plus twin doesn't count — 19 Oct 2026). */
     const pxHas = () => { const t = `PX ${trimmed}`.toLowerCase().replace(/\s+/g, " "); return (data.products || []).some(p => p && !p.deleted && /^PX (?!Plus)/.test(p.displayName || "") && (p.displayName.toLowerCase() === t || p.displayName.toLowerCase().startsWith(t + " "))); };
-    const hasProduct = range === "PX" ? pxHas() : !(!inCatalogue(data, `${range} ${trimmed}`) || /(3-4pt|6pt)/i.test(trimmed) && !resolveProduct(data, `${range} ${trimmed}`)?.product);
+    const hasProduct = range === "PX" ? pxHas() : !(!inCatalogue(data, `${range} ${trimmed}`) || /(3-4pt|6pt|8pt)/i.test(trimmed) && !resolveProduct(data, `${range} ${trimmed}`)?.product);
     /* ON THE SIZE LIST IS NOT IN THE CATALOGUE (Chris, 19 Oct 2026, PX 1.20 x 5.00mm: '"1.20 x 5.00mm" is already in the PX catalog'
        with no PX product behind it — PX shares PX Plus's size list). Refused only when the product really exists. */
     if (alreadyDefault || alreadyCustom) {
@@ -27305,7 +27305,7 @@ function FixFoundReel({ data, setData, P, card, btn, initialCode = "" }) {
   const existing = c ? reels.find(b => String(b.batchNumber || "").trim().toUpperCase() === c) : null;
   const used = existing ? Math.round(batchMeterageUsed(data.bondingRuns || [], existing.batchNumber) || 0) : 0;
   const sizes = useMemo(() => [...new Set((data.products || []).filter(x => x && !x.deleted && x.active !== false)
-    .map(x => String(x.displayName || "").replace(/\s+(2-3pt|3-4pt|6pt)$/i, "").trim()).filter(Boolean))]
+    .map(x => String(x.displayName || "").replace(/\s+(2-3pt|3-4pt|6pt|8pt)$/i, "").trim()).filter(Boolean))]
     .filter(n => glueSizeKey(data, n)).sort(), [data.products, data.productForms, data.productAliases]);
   const codeOk = /^P[BP]L[A-L]\d{5}$/.test(c);
   const fromCode = codeOk ? dateFromReelCode(c) : null;
@@ -31028,7 +31028,7 @@ function ProductsView({ data, setData }) {
                   <label className="text-xs" style={{ color: INK_MUTED }}><div>Rule</div>
                     <select value={np.pt} onChange={e => setNp(s => ({ ...s, pt: e.target.value }))}
                       style={{ font: "inherit", fontSize: 13, minHeight: 36, padding: "6px 8px", border: `1px solid ${BORDER}`, borderRadius: 4, background: "#fff" }}>
-                      <option>2-3pt</option><option>3-4pt</option><option>4-6pt</option><option>6pt</option>
+                      <option>2-3pt</option><option>3-4pt</option><option>4-6pt</option><option>6pt</option><option>8pt</option>
                     </select>
                   </label>
                   <label className="text-xs" style={{ color: INK_MUTED }}><div>Sold as</div>
@@ -32688,7 +32688,7 @@ function NLPlan({ data, setData , desk = false }) {
   const daySteps = r.glueSteps.filter(s => localDateKey(new Date(s.start)) === firstDay);
   const dayJobsAll = (r.bondJobs || []).filter(j => localDateKey(new Date(j.start)) === firstDay);
   /* bonding, run by run: consecutive jobs for the same order and product are one run */
-  const dayRuns = []; for (const j of dayJobsAll) { const l = String(j.label || "").replace(/\s*\b(2-3pt|3-4pt|6pt)\b/i, "").trim(); const last = dayRuns[dayRuns.length - 1];
+  const dayRuns = []; for (const j of dayJobsAll) { const l = String(j.label || "").replace(/\s*\b(2-3pt|3-4pt|6pt|8pt)\b/i, "").trim(); const last = dayRuns[dayRuns.length - 1];
     if (last && last.orderId === j.orderId && last.label === l) { last.boxes += Number(j.boxes) || 0; last.end = j.end; } else dayRuns.push({ ...j, label: l, boxes: Number(j.boxes) || 0 }); }
   const dayBoxes = Math.round(dayRuns.reduce((t, x) => t + x.boxes, 0));
   const lineHead = (key, label, c, tint, summary, onClick) => <button data-np-head={key} onClick={onClick} style={NP.head(c, tint)}>
@@ -33251,7 +33251,7 @@ function NLSchedule({ data, setData, initialTab = "orders", initialLine = "all" 
   const bondCard = (<div style={NLS.card} data-nls-bond>
     <div style={{ display: "flex", alignItems: "center", gap: 8, color: "#D9482F", fontWeight: 600, fontSize: 15 }}><NLMIcon k="bond" color="#D9482F" /><span>Bonding · {new Date(`${day}T12:00:00`).toLocaleDateString("en-GB", { weekday: "long" })}</span><span style={{ marginLeft: "auto", fontSize: 12.5, color: NL.SUB, fontWeight: 500 }}>boxes{line === "bond" ? " · EVA die" : ""}</span></div>
     {jobs.length === 0 && <div style={{ fontSize: 14, color: NL.SUB, marginTop: 8 }}>Nothing planned on bonding.</div>}
-    {jobs.map((j, i) => { const st = new Date(j.start); const lbl = String(j.label || "").replace(/\s*\b(2-3pt|3-4pt|6pt)\b/i, "").trim(); const die = evaDieForSpec(j.label);
+    {jobs.map((j, i) => { const st = new Date(j.start); const lbl = String(j.label || "").replace(/\s*\b(2-3pt|3-4pt|6pt|8pt)\b/i, "").trim(); const die = evaDieForSpec(j.label);
       return (<div key={i} style={blk} data-nls-job><span style={tcol}>{st < dayStart ? "cont." : nlsTime(st)}</span><MatrixFace spec={lbl} w={34} />
         <div style={{ flex: 1, minWidth: 0 }}><div style={{ fontSize: 14.5, fontWeight: 600, lineHeight: 1.25 }}>{lbl}</div>
           <div style={{ fontSize: 12.5, color: NL.SUB }}>{short(j.orderId)} · {j.size ? `glued ${nlsWhen(j.glueOff, day)} · usable ${nlsWhen(j.ready, day)}` : j.rackOffAt && new Date(j.ready) > dayStart ? `on the reel rack · usable ${nlsWhen(j.ready, day)}` : "reel already on the reel rack"}</div>
@@ -33290,7 +33290,7 @@ function NLSchedule({ data, setData, initialTab = "orders", initialLine = "all" 
     const mine = extr.toExtrude.filter(t => t.extrudeOn === day);
     const forDay = mine.filter(t => t.gluedAt && localDateKey(t.gluedAt) === day), forNext = mine.filter(t => !(t.gluedAt && localDateKey(t.gluedAt) === day));
     const later = extr.toExtrude.filter(t => t.extrudeOn && t.extrudeOn > day).length;
-    const row = (t, i) => <div key={t.spec + i} style={blk} data-nls-extrude={t.spec}><MatrixFace spec={t.spec} w={34} /><div style={{ flex: 1, minWidth: 0 }}><div style={{ fontSize: 14.5, fontWeight: 600 }}>{String(t.spec).replace(/\s*\b(2-3pt|3-4pt|6pt)\b/i, "")}</div>
+    const row = (t, i) => <div key={t.spec + i} style={blk} data-nls-extrude={t.spec}><MatrixFace spec={t.spec} w={34} /><div style={{ flex: 1, minWidth: 0 }}><div style={{ fontSize: 14.5, fontWeight: 600 }}>{String(t.spec).replace(/\s*\b(2-3pt|3-4pt|6pt|8pt)\b/i, "")}</div>
       <div style={{ fontSize: 12.5, color: NL.SUB }}>{t.gluedAt ? `glue line needs it ${nlsWhen(t.gluedAt, day)}` : "not on the glue line plan yet"}{t.reelMetersWaiting ? ` · ${Math.round(t.reelMetersWaiting).toLocaleString("en-GB")} m already extruded` : ""}</div></div>
       <b style={{ fontVariantNumeric: "tabular-nums", alignSelf: "center" }}>{Math.round(t.stillToExtrude).toLocaleString("en-GB")} m</b></div>;
     return (<div style={NLS.card} data-nls-extrusion>
@@ -33329,9 +33329,9 @@ function NLSchedule({ data, setData, initialTab = "orders", initialLine = "all" 
   const printDay = () => { const esc = (x) => String(x ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
     const dname = new Date(`${day}T12:00:00`).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" });
     const tbl = (title, head, rows) => rows.length ? `<h2>${esc(title)}</h2><table><tr>${head.map(h => `<th>${esc(h)}</th>`).join("")}</tr>${rows.map(r => `<tr>${r.map(c => `<td>${esc(c)}</td>`).join("")}</tr>`).join("")}</table>` : `<h2>${esc(title)}</h2><p>Nothing planned.</p>`;
-    const ex = extr ? extr.toExtrude.filter(t => t.extrudeOn === day).map(t => [String(t.spec).replace(/\s*\b(2-3pt|3-4pt|6pt)\b/i, ""), `${Math.round(t.stillToExtrude)} m`, t.gluedAt ? `glue ${nlsWhen(t.gluedAt, day)}${t.sameDay ? " (same day)" : ""}` : "", "☐"]) : [];
+    const ex = extr ? extr.toExtrude.filter(t => t.extrudeOn === day).map(t => [String(t.spec).replace(/\s*\b(2-3pt|3-4pt|6pt|8pt)\b/i, ""), `${Math.round(t.stillToExtrude)} m`, t.gluedAt ? `glue ${nlsWhen(t.gluedAt, day)}${t.sameDay ? " (same day)" : ""}` : "", "☐"]) : [];
     const gl = steps.map(s => [new Date(s.start) < dayStart ? "cont." : nlsTime(s.start), s.label, `${Math.round(s.metres)} m`, s.die || "", [...s.orders, ...(s.joined || []).map(j => j.orderId)].map(short).join(", "), s.change ? (s.change === "samepvc" ? "same height" : `${s.change} change`) : "", "☐"]);
-    const bd = jobs.map(j => { const d = evaDieForSpec(j.label); return [new Date(j.start) < dayStart ? "cont." : nlsTime(j.start), String(j.label || "").replace(/\s*\b(2-3pt|3-4pt|6pt)\b/i, ""), Math.round(j.boxes || 0), short(j.orderId), d ? d.label : "", "☐"]; });
+    const bd = jobs.map(j => { const d = evaDieForSpec(j.label); return [new Date(j.start) < dayStart ? "cont." : nlsTime(j.start), String(j.label || "").replace(/\s*\b(2-3pt|3-4pt|6pt|8pt)\b/i, ""), Math.round(j.boxes || 0), short(j.orderId), d ? d.label : "", "☐"]; });
     const ev = (eva && (eva.days.find(x => x.date === days[days.indexOf(day) + 1]) || null));
     const pk = packing ? [...packing.pick.map(t => ["Pick", nlsShort(t.customer), t.orderId, "☐"]), ...packing.ship.map(t => ["Ship", nlsShort(t.customer), t.orderId, "☐"])] : [];
     const html = `<!doctype html><html><head><meta charset="utf-8"><title>The day — ${esc(dname)}</title><style>body{font-family:Helvetica,Arial,sans-serif;font-size:11pt;margin:14mm}h1{font-size:18pt;margin:0}h2{font-size:13pt;margin:16px 0 6px;border-bottom:2px solid #1B2B6B}table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:4px 6px;border-bottom:1px solid #ccc;vertical-align:top}th{font-size:9pt;color:#555}p{color:#555}</style></head><body>
@@ -35901,7 +35901,7 @@ function BondingEntrySteps({ form, setForm, availableBatches = [], allBondingRun
           <BondRow label="EVA code" sub="as last run · type to change"><BondCodeInput value={form.evaCode} onChange={v => setForm(f => ({ ...f, evaCode: v }))} /></BondRow>
           <BondRow label="Tape code" sub="as last run · type to change"><BondCodeInput value={form.tapeCode} onChange={v => setForm(f => ({ ...f, tapeCode: v }))} /></BondRow>
           <BondRow label="Baseline batch" sub="from the reel in step 1"><span className="font-mono" style={{ fontSize: 16, fontWeight: 600, color: form.baselineBatchCode ? INK : INK_MUTED }}>{form.baselineBatchCode || "—"}</span></BondRow>
-          <BondRow label="Pt" sub={form.pt ? "the locator profile" : "the locator profile — pick the pt"}><span data-bond-pt={form.pt || ""}><BondToggle value={form.pt || ""} options={["2-3pt", "3-4pt", "6pt"]} onChange={v => setForm(f => ({ ...f, pt: v }))} /></span></BondRow>
+          <BondRow label="Pt" sub={form.pt ? "the locator profile" : "the locator profile — pick the pt"}><span data-bond-pt={form.pt || ""}><BondToggle value={form.pt || ""} options={["2-3pt", "3-4pt", "6pt", "8pt"]} onChange={v => setForm(f => ({ ...f, pt: v }))} /></span></BondRow>
         </BondStep>
 
         <BondStep n={7} q="The record" hint="Every field the run carries, none hidden. Most are already right; change only what isn't.">
@@ -36003,7 +36003,7 @@ function BondingSpecFields({ values, setValues, listId }) {
           <option value="">—</option>
           <option value="2-3pt">2-3pt</option>
           <option value="3-4pt">3-4pt</option>
-          <option value="6pt">6pt</option>
+          <option value="6pt">6pt</option><option value="8pt">8pt</option>
         </Select>
       </div>
     </FieldGroup>
@@ -37157,7 +37157,7 @@ function BondingLineView({ data, setData, jumpToPacking }) {
      asked which. */
   const ptChoices = (f) => { if (f.pt || f.range === "Custom") return [];
     const reel = String(f.packageType || "Box").toLowerCase() === "reel";
-    return ["2-3pt", "3-4pt", "6pt"].filter(pt => { try { return !!formIdFor(data, buildSpec({ ...f, pt, metersPerBox: "" }), { reel }); } catch (e) { return false; } }); };
+    return ["2-3pt", "3-4pt", "6pt", "8pt"].filter(pt => { try { return !!formIdFor(data, buildSpec({ ...f, pt, metersPerBox: "" }), { reel }); } catch (e) { return false; } }); };
   const withPt = (f) => { const c = ptChoices(f); return c.length === 1 ? { ...f, pt: c[0] } : f; };
   const gateProduct = (f0) => {
     const many = ptChoices(f0);
@@ -40884,7 +40884,7 @@ function StockTakerView({ data, setData }) {
               <Select value={customInput.pt} onChange={e => setCustomInput({ ...customInput, pt: e.target.value })}>
                 <option value="2-3pt">2-3pt</option>
                 <option value="3-4pt">3-4pt</option>
-                <option value="6pt">6pt</option>
+                <option value="6pt">6pt</option><option value="8pt">8pt</option>
               </Select>
             </div>
             <div style={{ width: 90 }}>
@@ -40980,7 +40980,7 @@ function StockTakerView({ data, setData }) {
                       onKeyDown={e => { if (e.key === "Enter") addBox(size); }} placeholder="Qty" className="font-mono"
                       style={{ minHeight: 44, width: 84, fontSize: 20, fontWeight: 600, textAlign: "center", border: `1px solid #CFCFCA`, borderRadius: 4, background: "#fff" }} />
                     <Select value={bi.pt || "2-3pt"} onChange={e => setBoxFieldFor(size, "pt", e.target.value)} style={{ width: 100 }}>
-                      <option value="2-3pt">2-3pt</option><option value="3-4pt">3-4pt</option><option value="6pt">6pt</option>
+                      <option value="2-3pt">2-3pt</option><option value="3-4pt">3-4pt</option><option value="6pt">6pt</option><option value="8pt">8pt</option>
                     </Select>
                     <Select value={bi.location || ""} onChange={e => setBoxFieldFor(size, "location", e.target.value)} style={{ width: 92 }}>
                       <option value="">Bay —</option>
@@ -41248,7 +41248,7 @@ function inCatalogue(data, spec) {
 function reelNameFor(data, spec) {
   const key = inCatalogue(data, spec); if (!key || key === "no-catalogue") return null;
   const p = (data.products || []).find(x => x && !x.deleted && sizeKeyOfProduct(x) === key);
-  return p ? String(p.displayName || "").replace(/\s+(2-3pt|3-4pt|6pt)$/i, "") : null;
+  return p ? String(p.displayName || "").replace(/\s+(2-3pt|3-4pt|6pt|8pt)$/i, "") : null;
 }
 /* ===================== ONE WAY A GLUE REEL IS LOGGED (13 Oct 2026) =====================
    The glue line's Log button and the trace screen's "Log the reel" (Chris: "It's me that is in glue line so I'm starting and
@@ -41409,7 +41409,7 @@ function NotInCatalogueDialog({ data, setData, spec, onUseSize, onAdded, onCance
     for (const p of (data.products || []).filter(p => p && !p.deleted && p.active !== false && fam.test(p.displayName || ""))) {
       const d2 = specDimensions(p.displayName); if (d2.length < 2) continue;
       const pv = ((p.displayName.match(/\b(O\/S|D\d(?:\.\d)?|MINI)\b/i) || [])[1] || "").toUpperCase(); if (pv !== v0) continue;
-      const size = p.displayName.replace(/^\S+(?:\s+(?:Plus|Formes|Crease|SR|XL))?\s+/, "").replace(/\s+(2-3pt|3-4pt|6pt)$/, "");
+      const size = p.displayName.replace(/^\S+(?:\s+(?:Plus|Formes|Crease|SR|XL))?\s+/, "").replace(/\s+(2-3pt|3-4pt|6pt|8pt)$/, "");
       if (seen.has(size)) continue; seen.add(size);
       out.push({ size, dist: Math.abs(Number(d2[0]) - t0) + Math.abs(Number(d2[1]) - g0) });
     }
@@ -41443,7 +41443,7 @@ function NotInCatalogueDialog({ data, setData, spec, onUseSize, onAdded, onCance
           {["", "O/S", "D3", "D4", "D5", "MINI"].map(x => <option key={x} value={x}>{x || "none"}</option>)}</select></label>
         <label style={{ fontSize: 12.5, color: INK_MUTED }}>Thickness (mm)<br /><input data-nc-thick value={thick} onChange={e => setThick(e.target.value)} inputMode="decimal" style={{ ...inp, width: "100%" }} /></label>
         <label style={{ fontSize: 12.5, color: INK_MUTED }}>Gap (mm)<br /><input data-nc-gap value={gap} onChange={e => setGap(e.target.value)} inputMode="decimal" style={{ ...inp, width: "100%" }} /></label>
-        <label style={{ fontSize: 12.5, color: INK_MUTED }}>Pt<br /><select data-nc-pt value={pt} onChange={e => setPt(e.target.value)} style={{ ...inp, width: "100%" }}>{["2-3pt", "3-4pt", "6pt"].map(x => <option key={x}>{x}</option>)}</select></label>
+        <label style={{ fontSize: 12.5, color: INK_MUTED }}>Pt<br /><select data-nc-pt value={pt} onChange={e => setPt(e.target.value)} style={{ ...inp, width: "100%" }}>{["2-3pt", "3-4pt", "6pt", "8pt"].map(x => <option key={x}>{x}</option>)}</select></label>
         <label style={{ fontSize: 12.5, color: INK_MUTED }}>Box length (m)<br />{rule.fixed
           ? <div data-nc-metres-rule style={{ ...inp, display: "flex", alignItems: "center", background: "#f4f6fa", color: INK }}>{rule.metres} m <span style={{ color: INK_MUTED, fontSize: 12, marginLeft: 6 }}>— {rule.why}</span></div>
           : <input data-nc-metres value={metres} onChange={e => setMetres(e.target.value)} inputMode="decimal" style={{ ...inp, width: "100%" }} />}</label>
@@ -44048,7 +44048,7 @@ function NLHome({ data, go, jumpToOrder, recent, openBox = null, setData = null,
   const plans = useMemo(() => { try { return orderMakePlan(data); } catch (e) { return new Map(); } }, [data]);
   const byId = new Map((data.orders || []).map(o => [o.id, o]));
   const cust = (id) => { const o = byId.get(id); return o ? `${o.customer}` : id; };
-  const short = (sp) => String(sp || "").replace(/\s+(2-3pt|3-4pt|6pt)$/i, "");
+  const short = (sp) => String(sp || "").replace(/\s+(2-3pt|3-4pt|6pt|8pt)$/i, "");
   /* the one late / due-this-week rule (E2, 11 Oct 2026): an order 16 days overdue is late, not "due this week". `soon` is
      both, late first — what the week still has to get out. Cancelled orders are not live. */
   const dc = dueCounts(data);
@@ -44665,8 +44665,8 @@ function NLStock({ data, setData, go, openBox, openStockTab, onScan, onSearch, a
       <NLIn i={1}><NLEyebrow right={<span style={{ letterSpacing: 0, textTransform: "none", fontWeight: 500 }}>{bayHit ? `bay ${q.trim().toUpperCase()}` : range === "Viking" ? `${shelfForChip.reduce((t, r) => t + (Number(r.available) || 0), 0)} boxes` : "most first"}</span>}>{range === "Viking" ? "In Viking cartons · by size" : "On the shelf · by size"}</NLEyebrow>
         <NLCard>{sizeList.length === 0 && <div style={{ padding: "14px 16px", fontSize: 14, color: NL.SUB }}>{term ? `Nothing on the shelf matches "${q.trim()}".` : "Nothing on the shelf."}</div>}
           {sizeList.slice(0, showAll ? 500 : 8).map((s, i) => { const days = nlAgeDays(s.oldest); const old = days != null && days > 365;
-            return <NLRow key={s.spec} hold={`size:${s.spec}`} first={i === 0} lead={<NLDot spec={s.spec} />} title={s.spec.replace(/\s+(2-3pt|3-4pt|6pt)$/i, "")} mono sub={`${[...s.bays].sort().join(" · ") || "no bay"} — ${s.codes.size} code${s.codes.size === 1 ? "" : "s"}${s.oldest ? ` · oldest ${new Date(s.oldest + "T12:00:00").toLocaleDateString("en-GB", { day: "numeric", month: "short", year: s.oldest.slice(0, 4) !== String(new Date().getFullYear()) ? "numeric" : undefined })}` : ""}`}
-              right={<span style={{ display: "inline-flex", gap: 6, alignItems: "center" }}>{old && <NLChip tone="amber">OLD</NLChip>}{teal(s.n)}</span>} onClick={() => { if (thingSheetsHere()) { nlHaptic(); openThing("size", s.spec); return; } setQ(s.spec.replace(/\s+(2-3pt|3-4pt|6pt)$/i, "")); openStockTab && openStockTab("history", s.spec); }} />; })}
+            return <NLRow key={s.spec} hold={`size:${s.spec}`} first={i === 0} lead={<NLDot spec={s.spec} />} title={s.spec.replace(/\s+(2-3pt|3-4pt|6pt|8pt)$/i, "")} mono sub={`${[...s.bays].sort().join(" · ") || "no bay"} — ${s.codes.size} code${s.codes.size === 1 ? "" : "s"}${s.oldest ? ` · oldest ${new Date(s.oldest + "T12:00:00").toLocaleDateString("en-GB", { day: "numeric", month: "short", year: s.oldest.slice(0, 4) !== String(new Date().getFullYear()) ? "numeric" : undefined })}` : ""}`}
+              right={<span style={{ display: "inline-flex", gap: 6, alignItems: "center" }}>{old && <NLChip tone="amber">OLD</NLChip>}{teal(s.n)}</span>} onClick={() => { if (thingSheetsHere()) { nlHaptic(); openThing("size", s.spec); return; } setQ(s.spec.replace(/\s+(2-3pt|3-4pt|6pt|8pt)$/i, "")); openStockTab && openStockTab("history", s.spec); }} />; })}
           {sizeList.length > 8 && !showAll && <button onClick={() => setShowAll(true)} style={{ width: "100%", border: 0, borderTop: `1px solid ${NL.LINE}`, background: "none", padding: 12, fontFamily: NLT.FONT, fontSize: 14, fontWeight: 600, color: NL.NAVY }}>All {sizeList.length} sizes</button>}</NLCard></NLIn>
       <NLIn i={2}><NLEyebrow>Look at</NLEyebrow>
         {unchecked.length === 0 && missing === 0 && disc === 0 ? <NLAllGood title="The shelf adds up" sub="Nothing unchecked, nothing missing, every count agrees." /> : <NLCard>
@@ -44764,7 +44764,7 @@ function dpHash(s) { let h = 0; for (const c of String(s)) h = (h * 31 + c.charC
 function dpKey(spec) { return String(spec || "").replace(/\s*\(\d+(?:\.\d+)?m\)\s*$/i, "").trim().toLowerCase(); }
 function dpParse(spec) {
   const s = String(spec || "").replace(/\s*\(\d+(?:\.\d+)?m\)\s*$/i, "").trim();
-  const m = s.match(/^(.*?)\s*(\d+\.\d+)\s*x\s*(\d+\.\d+)\s*mm(?:\s+(D\d|O\/S|MINI))?\s*(2-3pt|3-4pt|6pt)?\s*$/i);
+  const m = s.match(/^(.*?)\s*(\d+\.\d+)\s*x\s*(\d+\.\d+)\s*mm(?:\s+(D\d|O\/S|MINI))?\s*(2-3pt|3-4pt|6pt|8pt)?\s*$/i);
   if (!m) return { family: s, t: null, g: null, variant: null, pt: null };
   return { family: m[1].trim(), t: m[2], g: m[3], variant: m[4] ? m[4].toUpperCase() : null, pt: m[5] || null };
 }
@@ -45074,7 +45074,7 @@ function DavesPlanner({ data, setData: setData0, go }) {
     try { if (GT_REC && GT_REC.recording && !GT_REC.trial && GT_REC.cfg && GT_REC.cfg.spec) out.push(GT_REC.cfg.spec); } catch (e) { /* no recorder here */ }
     const tk = todayISO(); for (const b of (data.glueLineBatches || [])) if (b && !b.deleted && b.productSize && (b.date === tk || String(b.endedAt || "").slice(0, 10) === tk)) out.push(b.productSize);
     return out; }, [data.scheduleSettings, data.glueLineBatches]);   // eslint-disable-line
-  const gluedNow = (spec) => glueNowSpecs.some(x => !sizesDiffer(x, spec) && String(x).replace(/^.*?(\d\.\d+\s*x)/i, "$1").replace(/\s+(2-3pt|3-4pt|6pt)$/i, "").trim().toLowerCase() === String(spec).replace(/^.*?(\d\.\d+\s*x)/i, "$1").replace(/\s+(2-3pt|3-4pt|6pt)$/i, "").trim().toLowerCase());
+  const gluedNow = (spec) => glueNowSpecs.some(x => !sizesDiffer(x, spec) && String(x).replace(/^.*?(\d\.\d+\s*x)/i, "$1").replace(/\s+(2-3pt|3-4pt|6pt|8pt)$/i, "").trim().toLowerCase() === String(spec).replace(/^.*?(\d\.\d+\s*x)/i, "$1").replace(/\s+(2-3pt|3-4pt|6pt|8pt)$/i, "").trim().toLowerCase());
   const glueInfoC = (spec) => { const g = PT.glueOf(spec);
     if (gluedNow(spec)) { const now = new Date(); let ready = null; try { ready = bondCal ? glueUsableFrom(now, bondCal) : glueUsableFrom(now); } catch (e) { ready = null; }
       return { i: g ? g.i : -1, at: now, end: now, ready, readyKey: ready ? dpDayKey(new Date(ready)) : null, now: true }; }
@@ -51365,7 +51365,7 @@ function dataContainsId(storedData, id) {
             <div style={{ fontSize: 12, fontWeight: 600, letterSpacing: 1.4, textTransform: "uppercase", color: NL.SUB, margin: "0 4px" }}>{kind === "code" ? "Box or reel code" : "Size"}</div>
             <div style={{ fontSize: 20, fontWeight: 600, margin: "4px 4px 12px", fontVariantNumeric: "tabular-nums" }}>{value}</div>
             <NLCard>
-              <NLRow first lead={<NLSq name="stock" />} title={kind === "code" ? "Where it is and where it's been" : "Find it in Stock"} sub={kind === "code" ? "Its bay, its case, its history" : "Every code of this size, by bay"} onClick={() => { setNlHold(null); if (kind === "code") jumpToSearchResult({ type: "box", value }); else { setStockTab(null); setSearchJump(null); setNlStockQ({ q: value.replace(/\s+(2-3pt|3-4pt|6pt)$/i, ""), at: Date.now() }); navigateTo("stock"); } }} />
+              <NLRow first lead={<NLSq name="stock" />} title={kind === "code" ? "Where it is and where it's been" : "Find it in Stock"} sub={kind === "code" ? "Its bay, its case, its history" : "Every code of this size, by bay"} onClick={() => { setNlHold(null); if (kind === "code") jumpToSearchResult({ type: "box", value }); else { setStockTab(null); setSearchJump(null); setNlStockQ({ q: value.replace(/\s+(2-3pt|3-4pt|6pt|8pt)$/i, ""), at: Date.now() }); navigateTo("stock"); } }} />
               <NLRow lead={<NLSq name="register" tone="white" />} title="Copy" sub={value} onClick={() => { try { navigator.clipboard.writeText(value); } catch (e) {} setNlHold(null); }} />
             </NLCard></>); })()}
         </div></div>, document.body)}
