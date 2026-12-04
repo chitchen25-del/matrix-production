@@ -30,7 +30,7 @@ import { gaugeOne, gaugeNotTheGap, gaugePush, gaugeMedian, gaugeKey, gaugeZeroVa
 import { GAP_LIGHT_SHIFT, gapCalChecks, gapScaleFor, gapCalVerdict, gapWidthSeen, gapTraceUncal, gapMarkUncal, gapReelGapFrom, glueGapProblem, glueCamGapFixes, gapPointUncal, GAP_CAL_AGREE, GAP_CAL_DRIFT_RUN } from "./mx_gaptrace.js";
 import { glueRuns, reelGlueFault, GLUE_MIN_MM, GLUE_OPEN_END_M, GLUE_LINE_M, GLUE_CAUSES } from "./mx_gaptrace.js";
 import { pinEvidence, pinsToTry, parsePinSize } from "./mx_pins.js";
-import { learnedLineSpeed, gapMayLink, glueReelTraceKeep, gapCarryOf, gapJoinTraces, gapNextPiece, misreadStep, centringHint, reelGapWarning, gapCorrFor, gapSizePart, GAP_CORR_DAY_MAX, GAP_CORR_SIZE_AGREE, READOUT_SPAN_MS, READOUT_BIN_MS, GT_WOBBLE_FLAG, readoutTrend, readoutFigures, HAUL_MIN_LEARN_M, GAP_STEADY_MIN_N, CAM_GOOD_MM, CAM_OK_MM, camMetrics, blockCalib, blockHeights, heightOfSpec, CAP_FACTOR_REELS, CPK_WORDS, GAP_BAND_ROWS, GAP_LIMITS_DEFAULT, GAP_VERDICT_WORDS, GAP_LIGHT_WORDS, GAP_SETUP_CHECKS, gapTraceWaiting, gapNextTraceNo, gapPickWaiting, glueTraceChoice, glueReelWants, gapLiveFresh, gapLinkTrace, gapUnlinkTrace, glueDayTimeline, gapMoveCut, gapOffsets, nomOf, gapLightOf, gapRangeOf, gapCorrKey, gapCorrSets, lightShift, steadyRaw, gapWander, gapCheckOdd, binTrace, capability, sizeCapability, colourNameOf, haulFactor, haulMatch, rowProfile, gapCheck, gapCorrCheck, gapCorrection, gapCorrStands, gapLimitsFor, gapRecordDoc, motionGate, patchDiff, gapTraceRow, gapVerdict, guessStripColour, gapSteady, metresAlong, readBand, reelLoggedSince, sizeCheck, sizesDiffer, suggestSizes, traceEvents, traceStats, widthFrom, widthMmFor, widthValid } from "./mx_gaptrace.js";
+import { learnedLineSpeed, gapMayLink, glueReelTraceKeep, gapCarryOf, gapJoinTraces, gapNextPiece, misreadStep, centringHint, reelGapWarning, gapCorrFor, gapSizePart, GAP_CORR_DAY_MAX, GAP_CORR_SIZE_AGREE, READOUT_SPAN_MS, READOUT_BIN_MS, GT_WOBBLE_FLAG, readoutTrend, readoutFigures, HAUL_MIN_LEARN_M, GAP_STEADY_MIN_N, CAM_GOOD_MM, CAM_OK_MM, camMetrics, blockCalib, blockHeights, heightOfSpec, CAP_FACTOR_REELS, CPK_WORDS, GAP_BAND_ROWS, GAP_LIMITS_DEFAULT, GAP_VERDICT_WORDS, GAP_LIGHT_WORDS, GAP_SETUP_CHECKS, gapTraceWaiting, gapWaitingFor, gapCountFactor, gapMetreCut, gapUsualReel, GAP_CUT_SLACK, gapNextTraceNo, gapPickWaiting, glueTraceChoice, glueReelWants, gapLiveFresh, gapLinkTrace, gapUnlinkTrace, glueDayTimeline, gapMoveCut, gapOffsets, nomOf, gapLightOf, gapRangeOf, gapCorrKey, gapCorrSets, lightShift, steadyRaw, gapWander, gapCheckOdd, binTrace, capability, sizeCapability, colourNameOf, haulFactor, haulMatch, rowProfile, gapCheck, gapCorrCheck, gapCorrection, gapCorrStands, gapLimitsFor, gapRecordDoc, motionGate, patchDiff, gapTraceRow, gapVerdict, guessStripColour, gapSteady, metresAlong, readBand, reelLoggedSince, sizeCheck, sizesDiffer, suggestSizes, traceEvents, traceStats, widthFrom, widthMmFor, widthValid } from "./mx_gaptrace.js";
 import { learningNow, LEARN_MIN } from "./mx_learning.js";
 import { reelSizeFill, labelSizeClash, labelCodeToBook, labelCodeOtherSize, usualBay, withTapeSuffix, dropEmptyAllocations, mergeSameOrder, trimAllocationsTo, withoutOrders, withOrderQty, allToShelf, heldDetail, heldEntryOf, heldWhy, firstRefusalLine, dedupeFixes } from "./mx_bondfix.js";
 import { STOP_REASONS, isFalseStop, STOP_MIN_MS, WATCH_TICK_MS, lineStopStep, reasonOf, isChangeReason, changePlanMin, changeoverTimes, efficiencyWeek, biggestWins, scrappedReels, weekStartOf, fmtClock, fmtMin, fmtLen, stopEndMs } from "./mx_linestops.js";
@@ -627,7 +627,7 @@ const SUPABASE_ANON_KEY = "sb_publishable_ZVnaPefnAgf4KfrBFkCmzw_3GfhiAnY";
    on the Admin screen so it can be read out over the phone.
    BUMP THIS on every deploy — and version.txt is generated from it by the
    build, so bumping it here is the only place it needs doing. */
-const APP_VERSION = "2026-12-04.2";
+const APP_VERSION = "2026-12-04.3";
 
 // Single place the Supabase client is built, so the version header can't be
 // applied to the sign-in path and forgotten on the auto-reconnect path.
@@ -8611,7 +8611,7 @@ function gtLiveLeft(t, { liveId = null, device = null, now = Date.now() } = {}) 
   return quiet > ((t.stats.device || null) === (device || null) ? 180000 : 900000);   // this PC: 3 min without a keep; another: 15
 }
 /* SAVE A REEL: the readings up to `untilMs` go to the reel; the rest start the next one. */
-function gtSaveReel(setData, reel, untilMs = Date.now(), { waiting = false } = {}) {
+function gtSaveReel(setData, reel, untilMs = Date.now(), { waiting = false, extraStats = null } = {}) {
   if (GT_REC.trial) return null;   /* trial runs save nothing */
   const all = GT_REC.samples; const cut = all.findIndex(s => s.t > untilMs);
   const mine = cut < 0 ? all : all.slice(0, cut), rest = cut < 0 ? [] : all.slice(cut);
@@ -8624,7 +8624,7 @@ function gtSaveReel(setData, reel, untilMs = Date.now(), { waiting = false } = {
   const row0 = gapTraceRow({ id, reel, spec, lim, widthMm, samples: mine, metres: M, metresPerMin: speed, marks: gtMarksAt(GT_REC.marks.filter(mk => mk.t <= untilMs), mine, M),
     startedAt: seg0, endedAt: mine[mine.length - 1].t, camera: GT_REC.camLabel, widthRec, checks: (GT_REC.checks || []).filter(c => c.at <= untilMs), correction: GT_REC.corrState && GT_REC.corrState.on ? GT_REC.corr : null, cal: gtCalForRow(), by: currentActor() || null,
     traceNo: GT_REC.traceNo || null, waiting: !reel && !!waiting, carry: GT_REC.carry || null });
-  const row = { ...row0, stats: { ...(row0.stats || {}), ...gtOwnStats() } };
+  const row = { ...row0, stats: { ...(row0.stats || {}), ...gtOwnStats(), ...(extraStats || {}) } };
   GT_REC.carry = null;   /* what was carried over a restart went on this reel */
   /* the next reel's trace takes the next number (T3 → T4) */
   if (GT_REC.traceNo) GT_REC.traceNo = `T${(Number(String(GT_REC.traceNo).replace(/\D/g, "")) || 0) + 1}`;
@@ -8772,7 +8772,7 @@ function GapTraceKeeper({ data, setData }) {
         if (GT_REC.recording) GT_REC.flash = { id: l.id, logged: true, fromGlue: true, at: Date.now(), closed: l.reelCode, metres: l.metres, traceNo: l.stats.traceNo || null, next: GT_REC.traceNo || null, text: `${l.reelCode} logged · ${l.metres} m` }; }
       return;
     }
-    if (liveChosen) { gtGlueTook(setData, liveChosen); return; }
+    if (liveChosen) { gtGlueTook(setData, liveChosen, traces); return; }
     /* 1  WAITING TRACES FIRST (12 Oct 2026 evening): a reel logged after a trace was closed at "Reel off" takes the oldest
           waiting trace of its size — on every device alike, so they all make the same link. */
     const waiting = traces.filter(gapTraceWaiting);
@@ -8796,15 +8796,23 @@ function GapTraceKeeper({ data, setData }) {
           (13 Oct 2026: one size per reel — a reel of another size passes it by) */
     if (!GT_REC.recording || GT_REC.trial || GT_REC.settingUp || GT_REC.segStart === null) return;   /* a trial run never goes onto a reel */
     const reel = reelLoggedSince(data.glueLineBatches, GT_REC.segStart, taken, { spec: GT_REC.cfg.spec || null });
-    if (reel && !gapPickWaiting(traces, reel)) gtGlueTook(setData, reel);
+    if (reel && !gapPickWaiting(traces, reel)) gtGlueTook(setData, reel, traces);
   }, [data.glueLineBatches, data.gapTraces, setData]);
   return null;
 }
 /* The trace recording now goes on a reel logged on the glue line page — cut at the moment it was logged — and the trace
    screen says so big, with Wrong reel? (it can't be Undo: the reel is the glue line's to take back). */
-function gtGlueTook(setData, reel) {
-  const no = GT_REC.traceNo;
-  const tr = gtSaveReel(setData, reel, reel.loggedAt);
+function gtGlueTook(setData, reel, traces = []) {
+  const no = GT_REC.traceNo, S = GT_REC.samples || [], speed = (GT_REC.cfg && GT_REC.cfg.speed) || 11;
+  /* THE REEL ENDS WHERE ITS METRES END (admin, 4 Dec 2026 — no Reel off): booked late, the camera has counted past this reel;
+     it takes its own metres and what came after starts the next reel's trace (gapMetreCut) */
+  const carryM = GT_REC.carry && Number(GT_REC.carry.metres) > 0 ? Number(GT_REC.carry.metres) : 0;
+  const cf = gapCountFactor(traces, reel.productSize), Ms = metresAlong(S, speed);
+  const i = gapMetreCut(Ms, { carryM, typedM: Number(reel.meterage) || 0, factor: cf.factor });
+  const booked = reel.loggedAt || Date.now(), until = i >= 0 ? Math.min(booked, S[i].t) : booked;
+  const countedAll = (Ms.length ? Ms[Ms.length - 1] : 0) + carryM, countedHere = i >= 0 ? Ms[i] + carryM : null;
+  const tr = gtSaveReel(setData, reel, until, { extraStats: i >= 0 ? { cutBy: "metres", cutAtM: Math.round(countedHere * 10) / 10, countedAllM: Math.round(countedAll * 10) / 10, countFactor: cf.factor, countFactorOwn: cf.own } : { cutBy: "booked" } });
+  if (tr && i >= 0) gtLog(`${reel.batchNumber} ends at its ${Number(reel.meterage)} m — ${Math.round(countedHere)} m of the camera's ${Math.round(countedAll)}; the ${Math.round(countedAll - countedHere)} m after it start ${GT_REC.traceNo || "the next trace"}`, "#34D399");
   if (tr) GT_REC.flash = { id: tr.id, logged: true, fromGlue: true, at: Date.now(), closed: reel.batchNumber, metres: Number(reel.meterage) || tr.metres, traceNo: no || null, next: GT_REC.traceNo || null,
     text: `${reel.batchNumber} logged · ${Number(reel.meterage) || tr.metres} m · ${tr.stats ? `${tr.stats.inPct}% in range` : "no readings"}` };
   return tr;
@@ -8855,7 +8863,7 @@ function gtHereForGlue() {
   return { id: GT_REC.liveId, productSize: GT_REC.cfg.spec || "", startedAt: new Date(cr && cr.startedAt ? cr.startedAt : GT_REC.segStart).toISOString(), countedM: Math.max(0, (GT_REC.runM || 0) - (GT_REC.segRun0 || 0)) + (cr ? Number(cr.metres) || 0 : 0), traceNo: GT_REC.traceNo || null };
 }
 function glueTraceWord(t) { return (t && t.stats && t.stats.traceNo) || "the trace"; }
-function GlueTraceCard({ choice, put, sel, setSel, twiceAns, setTwiceAns, metres, spec, onUseSize, onSameReel, onJoin = null }) {
+function GlueTraceCard({ choice, put, sel, setSel, twiceAns, setTwiceAns, metres, spec, onUseSize, onSameReel, onJoin = null, countFactor = 1 }) {
   const [open, setOpen] = useState(false);
   const hm = (x) => { const ms = typeof x === "number" ? x : Date.parse(x || ""); return ms > 0 ? new Date(ms).toTimeString().slice(0, 5) : "—"; };
   const plain = (x) => String(x || "").replace(/\s+(2-3pt|3-4pt|6pt)$/i, "");
@@ -8897,7 +8905,7 @@ function GlueTraceCard({ choice, put, sel, setSel, twiceAns, setTwiceAns, metres
       <div style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
         <span aria-hidden="true" style={{ width: 30, height: 30, flex: "0 0 30px", borderRadius: 15, background: "#1E7F3C", color: "#fff", display: "inline-flex", alignItems: "center", justifyContent: "center", fontWeight: 800 }}>✓</span>
         <div style={{ flex: "1 1 260px" }}><div data-glue-trace-title style={{ fontSize: 18, fontWeight: 700 }}>Its gap trace: {glueTraceWord(put)} goes on this reel</div>
-          <div style={{ fontSize: 14.5, color: "#3F4A60" }}>{gapTraceWaiting(put) ? `Closed at Reel off · ${hm(put.startedAt)}–${hm(put.endedAt)}` : `Recording on the gap portal · ${hm(put.startedAt)} to now`} · {plain(put.productSize) || "—"}{spec && sizesDiffer(put.productSize, spec) ? " — another size from the form" : ""}</div></div>
+          <div style={{ fontSize: 14.5, color: "#3F4A60" }}>{gapTraceWaiting(put) ? `Closed · ${hm(put.startedAt)}–${hm(put.endedAt)}` : `Recording on the gap portal · ${hm(put.startedAt)} to now`} · {plain(put.productSize) || "—"}{spec && sizesDiffer(put.productSize, spec) ? " — another size from the form" : ""}</div></div>
         <span style={{ fontSize: 13.5, fontWeight: 600, color: sel ? "#1B2B6B" : "#1E7F3C", background: sel ? "#EEF2FA" : "#E8F3EC", borderRadius: 999, padding: "5px 12px" }}>{sel ? "Chosen by you" : "Put on automatically"}</span></div>
       <div style={{ display: "flex", gap: 18, flexWrap: "wrap", alignItems: "center" }}>
         {pts.length > 1 && yHi > yLo ? <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" role="img" aria-label={`${glueTraceWord(put)}'s gap along the reel`} style={{ flex: "2 1 280px", height: H, display: "block", background: "#F8FAFC", borderRadius: 6 }}>
@@ -8911,11 +8919,13 @@ function GlueTraceCard({ choice, put, sel, setSel, twiceAns, setTwiceAns, metres
             {off != null && <div style={{ fontSize: 12.5, color: "#5E6A82" }}>you typed {typed.toFixed(0)} m{Math.abs(off) >= 1 ? ` · ${off > 0 ? "+" : ""}${off.toFixed(0)}` : ""}</div>}</div>
           <div><div style={{ color: "#5E6A82" }}>Lowest / highest</div><div style={{ fontSize: 20, fontWeight: 600, fontFamily: GT_MONO }}>{st.lowest > 0 ? `${Number(st.lowest).toFixed(3)} / ${Number(st.highest).toFixed(3)}` : "—"}</div></div></div></div>
       <div style={{ fontSize: 13.5, color: "#5E6A82" }}>The metres you type set the reel's length; the camera's count beside them is how it learns.</div>
+      {!gapTraceWaiting(put) && typed > 0 && c > typed * countFactor * (1 + GAP_CUT_SLACK) && <div data-glue-trace-cut style={{ background: "#EEF2FA", border: "1px solid #C7D2EA", borderRadius: 8, padding: "10px 14px", color: "#1B2B6B", fontSize: 14.5 }}>
+        <b>The camera has counted past this reel.</b> This reel takes its own {typed.toFixed(0)} m (about {(typed * countFactor).toFixed(0)} m on the camera's count); the {Math.max(0, c - typed * countFactor).toFixed(0)} m after it stay on the next reel's trace.</div>}
       {/* A TRACE IN PIECES? (15 Oct 2026, from 14 Oct: T13 had 134 m of a 495 m reel — the trace screen had been restarted
           and the rest was T14, which then went on the next reel). Said when the camera counted under three-quarters of the
           metres typed; the piece that carries on (the same size, started within 3 minutes of this one's end, closed) can be
           joined on before logging. */}
-      {(() => { if (!(typed > 0 && c > 0 && c < typed * 0.75)) return null;
+      {(() => { if (!(typed > 0 && c > 0 && c < typed * countFactor * 0.75)) return null;
         const next = gapTraceWaiting(put) ? gapNextPiece(choice.all, put) : null, joinable = next && gapTraceWaiting(next) && !(next.stats && next.stats.live);
         return <div data-glue-trace-short style={{ background: "#FDF6E3", border: "1px solid #F5D98B", borderRadius: 8, padding: "10px 14px", display: "flex", flexDirection: "column", gap: 8, color: "#92400E" }}>
           <div style={{ fontSize: 15.5, fontWeight: 700 }}>The camera counted {c.toFixed(0)} m of the {typed.toFixed(0)} m typed</div>
@@ -8950,10 +8960,16 @@ function GapTraceLinkStrip({ data, setData }) {
   useEffect(() => { const iv = setInterval(() => tick(x => x + 1), 30000); return () => clearInterval(iv); }, []);
   const traces = (data.gapTraces || []).filter(t => t && !t.deleted);
   const recent = traces.filter(t => t.reelCode && t.stats && t.stats.linkedAt && Date.now() - Date.parse(t.stats.linkedAt) < 30 * 60000).sort((a, b) => String(b.stats.linkedAt).localeCompare(String(a.stats.linkedAt))).slice(0, 4);
-  const waiting = traces.filter(gapTraceWaiting).sort((a, b) => String(a.endedAt).localeCompare(String(b.endedAt)));
-  if (!recent.length && !waiting.length) return null;
+  const waiting = traces.filter(t => gapWaitingFor(t, Date.now())).sort((a, b) => String(a.endedAt).localeCompare(String(b.endedAt)));
+  /* A REEL SHOULD HAVE COME OFF (admin, 4 Dec 2026: "surely it knows a reel is coming to the end by its meter count"): the
+     camera has counted well past this size's usual reel since the last one was booked */
+  const over = traces.filter(t => gapLiveFresh(t)).map(t => { const c = Number(t.stats && t.stats.countedM) || 0, cf = gapCountFactor(traces, t.productSize), usual = gapUsualReel(data.glueLineBatches || [], t.productSize);
+    return usual && c / cf.factor > usual * 1.2 ? { t, m: Math.round(c / cf.factor), usual: Math.round(usual) } : null; }).filter(Boolean);
+  if (!recent.length && !waiting.length && !over.length) return null;
   const chipBtn = { fontFamily: "inherit", fontSize: 13.5, fontWeight: 600, border: "1px solid #CBD2DC", background: "#fff", borderRadius: 6, padding: "4px 10px", cursor: "pointer", color: "#1B2B6B" };
   return (<div data-gl-traces style={{ border: "1px solid #C8E6D2", background: "#F3FAF5", borderRadius: 8, padding: "10px 14px", marginBottom: 14, display: "flex", flexDirection: "column", gap: 6, fontSize: 14.5 }}>
+    {over.map(o => <div key={o.t.id} data-gl-reel-due={o.t.id} role="alert" style={{ background: "#FDF6E3", border: "1px solid #F5D98B", borderRadius: 6, padding: "8px 12px", color: "#92400E" }}>
+      <b>A reel of {String(o.t.productSize || "").replace(/^PX Plus /, "")} should have come off</b> — the gap camera has about {o.m} m since the last one was booked (a reel is usually {o.usual} m). Book it when it's off: it takes its own metres, the rest stay on the next reel.</div>)}
     {recent.map(t => <div key={t.id} data-gl-trace-linked={t.id} style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "4px 10px" }}><span>Gap trace <b>{t.stats.traceNo || ""}</b> ({Number(t.stats.countedM || t.metres).toFixed(0)} m) went onto reel <b style={{ fontFamily: GT_MONO }}>{t.reelCode}</b></span>
       <button data-gl-trace-change={t.id} onClick={() => setPick(t.id)} style={chipBtn}>Change</button></div>)}
     {waiting.length > 0 && <div data-gl-trace-waiting style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "4px 10px", color: "#1E4F2E" }}><span>Waiting for their reel: {waiting.map(t => <button key={t.id} data-gl-trace-link={t.id} onClick={() => setPick(t.id)} style={{ ...chipBtn, marginRight: 6 }}>{t.stats.traceNo || "trace"} · {String(t.productSize || "").replace(/^PX Plus /, "")} · {Number(t.stats.countedM || t.metres).toFixed(0)} m</button>)}</span>
@@ -10005,7 +10021,7 @@ function GlueLinePortalView({ data, setData }) {
       ...appendLog(prev, { action: "delete", entity: "gapTrace", entityId: t.id, summary: `Gap trace ${(t.stats && t.stats.traceNo) || ""} thrown away (${Number((t.stats && t.stats.countedM) || t.metres || 0).toFixed(0)} m of ${t.productSize || "—"}, no reel)`.replace("trace  thrown", "trace thrown") }) }));
     setBinId(null); };
   const [linkId, setLinkId] = useState(null);
-  const waitingTraces = traces.filter(gapTraceWaiting).sort((a, b) => String(a.endedAt).localeCompare(String(b.endedAt)));
+  const waitingTraces = traces.filter(t => gapWaitingFor(t, Date.now())).sort((a, b) => String(a.endedAt).localeCompare(String(b.endedAt)));
   /* a trace left recording when the PC or the app closed — kept as it went, offered here to keep or throw away */
   const liveLeft = traces.filter(t => gtLiveLeft(t, { liveId: GT_REC.liveId, device: currentDevice() || null }));
   /* A RESTART CARRIES ON THE SAME TRACE (15 Oct 2026, from 14 Oct: four restarts split a reel's trace, and from 61410 on
@@ -10048,6 +10064,15 @@ function GlueLinePortalView({ data, setData }) {
     gtLog(`Joined: ${GT_REC.traceNo} carries on — the same reel`, "#34D399"); setTick(t => t + 1); };
   const keepLive = (t) => setData(prev => ({ ...prev, gapTraces: (prev.gapTraces || []).map(x => x && x.id === t.id ? { ...x, stats: { ...(x.stats || {}), live: false, waiting: true, leftOpen: true } } : x),
     ...appendLog(prev, { action: "update", entity: "gapTrace", entityId: t.id, summary: `Gap trace ${(t.stats && t.stats.traceNo) || ""} was still recording when the trace screen closed — kept, waiting for its reel`.replace("trace  was", "trace was") }) }));
+  /* A TRACE LEFT RECORDING IS SORTED BY ITSELF (admin, 4 Dec 2026 — nothing to press): the same size, ended as this one began,
+     is joined in front (the same reel); any other is kept for its own reel. */
+  const leftDone = useRef(new Set());
+  useEffect(() => {
+    if (!recording || GT_REC.trial || GT_REC.settingUp) return;
+    for (const lt of liveLeft) { if (leftDone.current.has(lt.id)) continue; leftDone.current.add(lt.id);
+      if (canJoin(lt)) { joinLive(lt); gtLog(`${(lt.stats && lt.stats.traceNo) || "A trace"} left recording — joined on by itself (the same reel)`, "#34D399"); break; }
+      keepLive(lt); gtLog(`${(lt.stats && lt.stats.traceNo) || "A trace"} left recording — kept for its own reel`, "#94A3B8"); }
+  });
   /* THE NEXT REEL'S CODE: the glue line entry's, if it's typed and free, else the next free one today */
   const nextReelCode = nextBatchCode(todayISO(), (data.glueLineBatches || []).map(b => b && b.batchNumber).filter(Boolean), { prefix: "PBL" }) || "";
   const codeSuggest = glueEntryReel && !glueReelCodeProblem(data.glueLineBatches, glueEntryReel) ? String(glueEntryReel).trim().toUpperCase() : nextReelCode;
@@ -10071,8 +10096,15 @@ function GlueLinePortalView({ data, setData }) {
     for (const x of recentSizes) push(x);
     return out.slice(0, 4);
   }, [ns && ns.from, data.orders, data.lineItems, data.glueLineBatches, data.bondingRuns, data.stockPicks, data.ncrs, data.glueRuns, recentSizes]);   // eslint-disable-line
+  /* the reel coming off closes by itself when New size is pressed (admin, 4 Dec 2026 — nothing else to press): its trace waits
+     for that reel to be booked; Cancel puts it back on the running trace */
   const openNewSize = () => { setLogCode(codeSuggest); setLogMetres(""); setLogErr(null); setNsOther(""); setSetupMsg(null); setSetupIn("");
-    setNs({ from: spec, at: Date.now(), step1: segReadings ? null : { none: true }, to: null }); if (!segReadings) GT_REC.settingUp = true; };
+    let step1 = { none: true };
+    if (segReadings) { const at = Date.now(), no = GT_REC.traceNo, snap = { samples: (GT_REC.samples || []).slice(), marks: (GT_REC.marks || []).slice(), checks: (GT_REC.checks || []).slice(), traceNo: GT_REC.traceNo, segStart: GT_REC.segStart, segRun0: GT_REC.segRun0 };
+      const row = gtSaveReel(setData, null, at, { waiting: true });
+      if (row) { GT_REC.lastReelOff = { id: row.id, at, snap }; step1 = { later: no, metres: row.metres, auto: true }; } }
+    GT_REC.settingUp = true; GT_REC.flash = null;
+    setNs({ from: spec, at: Date.now(), step1, to: null }); };
   const nsLater = () => { const no = GT_REC.traceNo; const row = gtSaveReel(setData, null, Date.now(), { waiting: true });
     GT_REC.settingUp = true; GT_REC.flash = null; setNs(x => ({ ...x, step1: { later: no, metres: row ? row.metres : 0 } })); setTick(t => t + 1); };
   const nsPick = (size) => { const v = catalogueName(data, String(size || "").trim()); if (!v) return; setSpecPick(v); writeGlueEntry(glueSplitSpec(v)); setWidthIn(null); setWidthErr(null); setSetupMsg(null); setSetupIn(""); setNs(x => ({ ...x, to: v })); };
@@ -10088,6 +10120,7 @@ function GlueLinePortalView({ data, setData }) {
   };
   const nsCancel = () => {
     if (ns && ns.to && ns.from && ns.to !== ns.from) { setSpecPick(ns.from); writeGlueEntry(glueSplitSpec(ns.from)); }
+    if (ns && ns.step1 && ns.step1.auto && GT_REC.lastReelOff) { GT_REC.settingUp = false; undoReelOff(); setNs(null); return; }   /* the same reel carries on */
     if (GT_REC.settingUp) { GT_REC.samples = []; GT_REC.marks = []; GT_REC.segStart = Date.now(); GT_REC.segRun0 = GT_REC.runM; GT_REC.settingUp = false; GT_REC.liveId = null; GT_REC.carry = null; }
     setNs(null); setTick(t => t + 1);
   };
@@ -10777,9 +10810,9 @@ function GlueLinePortalView({ data, setData }) {
       {detail && <button data-pt-camview onClick={() => setDetail(false)} style={pbtn("plain", { minHeight: 56 })}>← {rview === "readout" ? "Readout" : "Camera view"}</button>}
       {!camBar && <span style={{ flex: "1 1 20px" }} />}
       {needsBtn && camBar ? <span style={{ flex: "0 0 auto" }}>{needsBtn}</span> : needsBtn}
-      {/* REELS ARE LOGGED ON THE GLUE LINE PAGE (Chris, 14 Oct 2026, option A) — Log the reel is gone from here. Reel off
-          stays on the bar: it closes the trace so far to wait for its reel ("Keep the reel off function"). */}
-      {!GT_REC.trial && <button data-pt-reeloff onClick={reelOff} disabled={!!GT_REC.settingUp} style={pbtn("plain", { minHeight: 68, fontSize: 20, fontWeight: 700, padding: "0 26px", borderRadius: 10, opacity: GT_REC.settingUp ? 0.5 : 1, flex: "0 0 auto", ...barBtn })}>Reel off</button>}
+      {/* NO REEL OFF (admin, 4 Dec 2026: "I don't want to ever have to press anything on the gap trace computer besides changing
+          its size and updating gap by hand"). Reels are booked on the glue line page; each takes its own metres off the camera's
+          count (gtGlueTook / gapMetreCut), however late it's booked. */}
       {!GT_REC.trial && <button data-pt-newsize onClick={openNewSize} style={pbtn("navy", { minHeight: 68, fontSize: 20, fontWeight: 700, padding: "0 24px", borderRadius: 10, flex: "0 0 auto", ...barBtn })}>New size</button>}
       <button data-pt-finish onClick={() => { setStopWhy(null); setLogCode(codeSuggest); setLogMetres(""); setLogErr(null); setPpanel("finish"); }} style={pbtn("go", { minHeight: 68, fontSize: 22, fontWeight: 700, padding: "0 34px", borderRadius: 10, ...stopRed, flex: "0 0 auto", ...barBtn, ...(camBar ? { padding: "0 28px", fontSize: 20 } : {}) })}>{GT_REC.trial ? "End the trial" : "Stop"}</button>
       <button data-pt-more onClick={() => setPpanel("menu")} style={pbtn("plain", { minHeight: 68, fontSize: 18, padding: "0 22px", borderRadius: 10, flex: "0 0 auto", whiteSpace: "nowrap", ...barBtn })}>More…</button>
@@ -10884,7 +10917,7 @@ function GlueLinePortalView({ data, setData }) {
       const s1 = ns.step1, s2 = !!ns.to, s3 = ns.to && setupDone, toLim = ns.to ? gapLimitsFor(ns.to, offsets) : null, fromWord = String(ns.from || "the last size").replace(/^PX Plus /, ""), toWord = String(ns.to || "").replace(/^PX Plus /, "");
       const step = (state, n, title, body) => <div data-pt-ns-step={n} data-pt-ns-state={state} style={{ display: "flex", gap: 14, alignItems: "flex-start", opacity: state === "later" ? 0.5 : 1 }}>{circle(state, n)}<div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 8 }}><div style={{ fontSize: 18, fontWeight: 700 }}>{title}</div>{body}</div></div>;
       return side("newsize", "New size — the line keeps running", <>
-        {step(s1 ? "done" : "now", 1, "The reel coming off", s1 ? <div data-pt-ns-done1 style={{ fontSize: 15, color: "#3F4A60" }}>{s1.none ? "Nothing on this reel yet — nothing to log." : s1.later ? <>{s1.later || "The trace"} closed at {Number(s1.metres || 0).toFixed(0)} m — it waits for its reel. Write <b>{s1.later}</b> on the reel's paperwork.</> : <>Logged <b>{s1.code} · {s1.metres} m{s1.inPct != null ? ` · ${s1.inPct}% in range` : ""}</b>, its trace on it.</>}</div>
+        {step(s1 ? "done" : "now", 1, "The reel coming off", s1 ? <div data-pt-ns-done1 style={{ fontSize: 15, color: "#3F4A60" }}>{s1.none ? "Nothing on this reel yet — nothing to log." : s1.later ? <>{s1.later || "The trace"} closed at {Number(s1.metres || 0).toFixed(0)} m — it goes on the {fromWord} reel when that's booked on the glue line page.</> : <>Logged <b>{s1.code} · {s1.metres} m{s1.inPct != null ? ` · ${s1.inPct}% in range` : ""}</b>, its trace on it.</>}</div>
           : <>
             <div style={{ fontSize: 15, color: "#3F4A60" }}>One size per reel, so the {fromWord} reel comes off first. Its trace waits for it — log the reel on the glue line page.</div>
             <div style={{ display: "flex", flexWrap: "wrap", gap: 10 }}>
@@ -41873,6 +41906,7 @@ function GlueLineView({ data, setData, phone = false }) {
     if (was && traceSpecNow && was !== traceSpecNow && glueGapProblem(form.gapWidth, traceSpecNow)) setForm(f => ({ ...f, gapWidth: "" })); }, [traceSpecNow]);   // eslint-disable-line
   const traceChoice = glueTraceChoice({ traces: data.gapTraces || [], batches: data.glueLineBatches || [], size: traceSpecNow, metres: form.meterage, here: gtHereForGlue() });
   const traceChosen = traceSel && traceSel !== "none" ? traceChoice.all.find(t => t.id === traceSel) || null : null;
+  const traceFactor = useMemo(() => gapCountFactor(data.gapTraces || [], traceSpecNow).factor, [data.gapTraces, traceSpecNow]);
   const tracePut = traceSel === "none" ? null : traceChosen || traceChoice.pick;
   const traceAsk = !traceChosen && traceSel !== "none" && !!traceChoice.twice && twiceAns !== "new";
   const traceLabel = tracePut && !traceAsk ? `with trace ${glueTraceWord(tracePut)}` : traceChoice.all.length && !traceAsk ? "no trace" : null;
@@ -42124,7 +42158,7 @@ function GlueLineView({ data, setData, phone = false }) {
             <span style={{ fontSize: 12, color: NL.SUB }}>if you cut one</span></div>
           <div style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 14 }}><span style={{ width: 70, color: NL.SUB }}>Settings</span><span style={{ flex: 1 }}>{g5Spec ? "as on the line" : <b style={{ color: NL.AMBERTXT }}>set the size first</b>}</span>
             <button type="button" data-g5-checked onClick={() => setForm(f => ({ ...f, checked: f.checked === "Yes" ? "No" : "Yes" }))} style={{ height: 32, padding: "0 10px", borderRadius: 16, border: 0, background: form.checked === "Yes" ? "#E8F3EC" : "#FFF1DC", color: form.checked === "Yes" ? NL.OK : NL.AMBERTXT, fontFamily: NLT.FONT, fontSize: 12.5, fontWeight: 700 }}>{form.checked === "Yes" ? "✓ checked" : "not checked"}</button></div>
-          <GlueTraceCard choice={traceChoice} put={tracePut} sel={traceSel} setSel={setTraceSel} twiceAns={twiceAns} setTwiceAns={setTwiceAns} metres={form.meterage} spec={traceSpecNow}
+          <GlueTraceCard choice={traceChoice} put={tracePut} sel={traceSel} setSel={setTraceSel} twiceAns={twiceAns} setTwiceAns={setTwiceAns} metres={form.meterage} spec={traceSpecNow} countFactor={traceFactor}
             onUseSize={(sz) => { setForm(f => ({ ...f, ...glueSplitSpec(catalogueName(data, sz) || sz) })); setTraceSel(null); }}
             onSameReel={() => setForm(f => ({ ...f, meterage: "" }))}
             onJoin={(a, b) => { const j = gapJoinTraces(a, b, { by: currentActor() || null }); if (!j) return;
@@ -42293,7 +42327,7 @@ function GlueLineView({ data, setData, phone = false }) {
             materials={data.materials && data.materials.length ? data.materials : DEFAULT_MATERIALS}
             onSaveRunSettings={saveRunSettings} onEndRun={endRun} onSubmit={addRow} error={addError}
             logLabel={traceLabel} logBlocked={traceAsk}
-            beforeLog={<GlueTraceCard choice={traceChoice} put={tracePut} sel={traceSel} setSel={setTraceSel} twiceAns={twiceAns} setTwiceAns={setTwiceAns} metres={form.meterage} spec={traceSpecNow}
+            beforeLog={<GlueTraceCard choice={traceChoice} put={tracePut} sel={traceSel} setSel={setTraceSel} twiceAns={twiceAns} setTwiceAns={setTwiceAns} metres={form.meterage} spec={traceSpecNow} countFactor={traceFactor}
               onUseSize={(sz) => { setForm(f => ({ ...f, ...glueSplitSpec(catalogueName(data, sz) || sz) })); setTraceSel(null); }}
               onSameReel={() => setForm(f => ({ ...f, meterage: "" }))}
               onJoin={(a, b) => { const j = gapJoinTraces(a, b, { by: currentActor() || null }); if (!j) return;
