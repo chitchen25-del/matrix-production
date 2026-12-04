@@ -27,7 +27,7 @@ import { OFFICE_AMBER_DAYS, OFFICE_RED_DAYS, officeAged, officeAgeTone, officeAg
 import { OVERNIGHT_MORNINGS, TRUTHS, TRUTH_SHORT, UNDO_CAUSES, WRONG_KINDS, activityDay, causesLines, changesetMatches, describeChangeset, foundWords, healthView, overnightPolicyWords, proposedRowWords, reelDoubleSaves } from "./mx_fix.js";
 import { gapBand, GAP_BAND_FILL, gapLooseFor, gapWallCut, edgesWander, motionVoted, isRepeatPicture, stripWidthsMm, widthsSteady, beadForget, GAP_BEAD_RELEARN_STOP_MS } from "./mx_gaptrace.js";
 import { gaugeOne, gaugeNotTheGap, gaugePush, gaugeMedian, gaugeKey, gaugeZeroValid, gaugeRead, gaugePicture, gaugeRezero, gaugeZeroFrom, gaugeZeroFind, gaugeKeyNorm, GAUGE_ZERO_MAX_MS, GAUGE_AGREE_MM, GAUGE_SIZE_MAX } from "./mx_gapgauge.js";
-import { GAP_LIGHT_SHIFT, gapCalChecks, gapScaleFor, gapCalVerdict, gapWidthSeen, gapTraceUncal, gapMarkUncal, gapReelGapFrom, glueGapProblem, gapPointUncal, GAP_CAL_AGREE, GAP_CAL_DRIFT_RUN } from "./mx_gaptrace.js";
+import { GAP_LIGHT_SHIFT, gapCalChecks, gapScaleFor, gapCalVerdict, gapWidthSeen, gapTraceUncal, gapMarkUncal, gapReelGapFrom, glueGapProblem, glueCamGapFixes, gapPointUncal, GAP_CAL_AGREE, GAP_CAL_DRIFT_RUN } from "./mx_gaptrace.js";
 import { glueRuns, reelGlueFault, GLUE_MIN_MM, GLUE_OPEN_END_M, GLUE_LINE_M, GLUE_CAUSES } from "./mx_gaptrace.js";
 import { pinEvidence, pinsToTry, parsePinSize } from "./mx_pins.js";
 import { learnedLineSpeed, gapMayLink, glueReelTraceKeep, gapCarryOf, gapJoinTraces, gapNextPiece, misreadStep, centringHint, reelGapWarning, gapCorrFor, gapSizePart, GAP_CORR_DAY_MAX, GAP_CORR_SIZE_AGREE, READOUT_SPAN_MS, READOUT_BIN_MS, GT_WOBBLE_FLAG, readoutTrend, readoutFigures, HAUL_MIN_LEARN_M, GAP_STEADY_MIN_N, CAM_GOOD_MM, CAM_OK_MM, camMetrics, blockCalib, blockHeights, heightOfSpec, CAP_FACTOR_REELS, CPK_WORDS, GAP_BAND_ROWS, GAP_LIMITS_DEFAULT, GAP_VERDICT_WORDS, GAP_LIGHT_WORDS, GAP_SETUP_CHECKS, gapTraceWaiting, gapNextTraceNo, gapPickWaiting, glueTraceChoice, glueReelWants, gapLiveFresh, gapLinkTrace, gapUnlinkTrace, glueDayTimeline, gapMoveCut, gapOffsets, nomOf, gapLightOf, gapRangeOf, gapCorrKey, gapCorrSets, lightShift, steadyRaw, gapWander, gapCheckOdd, binTrace, capability, sizeCapability, colourNameOf, haulFactor, haulMatch, rowProfile, gapCheck, gapCorrCheck, gapCorrection, gapCorrStands, gapLimitsFor, gapRecordDoc, motionGate, patchDiff, gapTraceRow, gapVerdict, guessStripColour, gapSteady, metresAlong, readBand, reelLoggedSince, sizeCheck, sizesDiffer, suggestSizes, traceEvents, traceStats, widthFrom, widthMmFor, widthValid } from "./mx_gaptrace.js";
@@ -627,7 +627,7 @@ const SUPABASE_ANON_KEY = "sb_publishable_ZVnaPefnAgf4KfrBFkCmzw_3GfhiAnY";
    on the Admin screen so it can be read out over the phone.
    BUMP THIS on every deploy — and version.txt is generated from it by the
    build, so bumping it here is the only place it needs doing. */
-const APP_VERSION = "2026-12-04.1";
+const APP_VERSION = "2026-12-04.2";
 
 // Single place the Supabase client is built, so the version header can't be
 // applied to the sign-in path and forgotten on the auto-reconnect path.
@@ -8724,6 +8724,13 @@ function GapTraceKeeper({ data, setData }) {
     const keep = setInterval(() => { const row = gtLiveRow(); if (row) setDataRef.current(prev => ({ ...prev, gapTraces: gtUpsertTrace(prev.gapTraces, row) })); }, 30000);
     return () => clearInterval(keep);
   }, []);
+  /* a trace put on its reel after the reel was logged gives the reel the camera's average gap (admin, 4 Dec 2026) */
+  useEffect(() => {
+    const fx = glueCamGapFixes(data.gapTraces || [], data.glueLineBatches || []); if (!fx.length) return;
+    const at = new Date().toISOString();
+    setData(prev => ({ ...prev, glueLineBatches: (prev.glueLineBatches || []).map(b => { const f = b && fx.find(x => x.id === b.id); return f ? { ...b, gapWidth: f.gap, updatedAt: at } : b; }),
+      ...fx.reduce((acc, f) => ({ ...acc, ...appendLog({ ...prev, ...acc }, { action: "update", entity: "glueLineBatch", entityId: f.id, summary: `Reel ${f.batchNumber}: gap ${f.was || "(blank)"} → ${f.gap}, the camera's average${f.traceNo ? ` on ${f.traceNo}` : ""}` }) }), {}) }));
+  }, [data.gapTraces, data.glueLineBatches]);   // eslint-disable-line
   /* a stop this PC left open (the app closed mid-stop) ends where its watched stretch ended — once, after the first sync */
   useEffect(() => {
     const t = setTimeout(() => {
@@ -41869,6 +41876,10 @@ function GlueLineView({ data, setData, phone = false }) {
   const tracePut = traceSel === "none" ? null : traceChosen || traceChoice.pick;
   const traceAsk = !traceChosen && traceSel !== "none" && !!traceChoice.twice && twiceAns !== "new";
   const traceLabel = tracePut && !traceAsk ? `with trace ${glueTraceWord(tracePut)}` : traceChoice.all.length && !traceAsk ? "no trace" : null;
+  /* THE GAP BOX FILLS ITSELF FROM THE CAMERA (admin, 4 Dec 2026): the average gap of the trace going on this reel, kept up to
+     date as the camera reads */
+  const camGapNow = tracePut && !traceAsk ? gapReelGapFrom(tracePut) : null;
+  useEffect(() => { if (camGapNow && String(form.gapWidth ?? "") !== camGapNow) setForm(f => ({ ...f, gapWidth: camGapNow })); }, [camGapNow]);   // eslint-disable-line
   const addRow = (opts = {}) => {
     if (traceAsk) return;   // the same reel pressed twice? answered on the card first
     /* the checks and the write are the ones the trace screen's "Log the reel" used too (glueReelPrepare / glueReelCommit) */
@@ -42043,7 +42054,7 @@ function GlueLineView({ data, setData, phone = false }) {
     const fx = []; const code = String(form.batchNumber || "").trim().toUpperCase();
     if (code && glueReelCodeProblem(rows, code, null)) fx.push({ label: `Use the next code, ${g5Code}`, run: f => ({ ...f, batchNumber: g5Code }) });
     const gpx = g5Spec ? glueGapProblem(form.gapWidth, g5Spec) : null;
-    if (gpx) { fx.push({ label: "Clear the gap box", run: f => ({ ...f, gapWidth: "" }) }); fx.push({ label: `It's ${(gpx.gap + 0.05).toFixed(2)} — the size's own`, run: f => ({ ...f, gapWidth: (gpx.gap + 0.05).toFixed(2) }) }); }
+    if (gpx) { fx.push({ label: "Clear the gap box", run: f => ({ ...f, gapWidth: "" }) }); if (gpx.gap > 0) fx.push({ label: `It's ${(gpx.gap + 0.05).toFixed(2)} — the size's own`, run: f => ({ ...f, gapWidth: (gpx.gap + 0.05).toFixed(2) }) }); }
     if (form.direct !== true && String(form.size || "").trim()) {
       const chk = String(form.plCode || "").trim() ? extrudedReelCheck(data, form.plCode, form.range, form.size) : null;
       if (!String(form.plCode || "").trim() || (chk && !chk.fits)) {
