@@ -627,7 +627,7 @@ const SUPABASE_ANON_KEY = "sb_publishable_ZVnaPefnAgf4KfrBFkCmzw_3GfhiAnY";
    on the Admin screen so it can be read out over the phone.
    BUMP THIS on every deploy — and version.txt is generated from it by the
    build, so bumping it here is the only place it needs doing. */
-const APP_VERSION = "2026-12-07.10";
+const APP_VERSION = "2026-12-07.11";
 
 // Single place the Supabase client is built, so the version header can't be
 // applied to the sign-in path and forgotten on the auto-reconnect path.
@@ -19361,7 +19361,7 @@ function ReelRackHex({ r, on, onTap }) {
     {held ? <span style={{ marginTop: 3, fontSize: 11, fontWeight: 600, color: "#8A4B00", whiteSpace: "nowrap" }}>ready tomorrow</span>
       : lit ? <span style={{ marginTop: 3, background: "#27500A", color: "#fff", borderRadius: 5, padding: "1px 6px", fontSize: 11.5, fontWeight: 600, whiteSpace: "nowrap" }}>{r.boxes} box{r.boxes === 1 ? "" : "es"}</span>
       : <span style={{ marginTop: 3, fontSize: 11, color: INK_MUTED, whiteSpace: "nowrap" }}>{r.metres} m</span>}
-    <span data-reel-rack-code style={{ marginTop: 1, fontSize: 10, color: INK_MUTED, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap", opacity: lit ? 1 : 0.7 }}>{String(r.code).replace(/^PBL/i, "")}{lit ? ` · ${r.metres} m` : ""}</span>
+    <span data-reel-rack-code style={{ marginTop: 1, fontSize: 10, color: INK_MUTED, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap", opacity: lit ? 1 : 0.7 }}>{String(r.code).replace(/^PBL/i, "")}</span>
   </button>);
 }
 function ReelRackInfo({ r, onClose }) {
