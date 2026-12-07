@@ -627,7 +627,7 @@ const SUPABASE_ANON_KEY = "sb_publishable_ZVnaPefnAgf4KfrBFkCmzw_3GfhiAnY";
    on the Admin screen so it can be read out over the phone.
    BUMP THIS on every deploy — and version.txt is generated from it by the
    build, so bumping it here is the only place it needs doing. */
-const APP_VERSION = "2026-12-07.1";
+const APP_VERSION = "2026-12-07.2";
 
 // Single place the Supabase client is built, so the version header can't be
 // applied to the sign-in path and forgotten on the auto-reconnect path.
@@ -21134,7 +21134,7 @@ function WeighCheckCard({ n, ck, hasWeight, onRetake, photoOnly = false }) {
     {ck.notOrder.map((x, i) => <span key={"no" + i} style={{ color: RED, fontWeight: 600 }}><span style={mono}>{x.code}</span> × {x.n} — {x.product ? `${x.product.replace(/\s+(2-3pt|3-4pt|6pt|8pt)$/i, "")}, ` : ""}not on this order</span>)}
     {ck.wrongTape.map((x, i) => <span key={"tp" + i} style={{ color: RED, fontWeight: 600 }}><span style={mono}>{x.code}</span> × {x.n} — {x.strong ? "strong tape on an ordinary order" : "not strong tape — this order is strong tape"}</span>)}
     {ck.unknown.filter(c => !ck.notOrder.some(x => x.code === c)).map(c => <span key={"un" + c} style={{ color: RED, fontWeight: 600 }}><span style={mono}>{c}</span> — not on the system</span>)}
-    {ck.extra.filter(x => x.onSystem).map((x, i) => <span key={"ex" + i}><span style={mono}>{x.code}</span> × {x.n} in the photo, not recorded in this case</span>)}
+    {ck.extra.filter(x => x.onSystem).map((x, i) => <span key={"ex" + i} data-photo-extra-where={(x.elsewhere || []).map(h => `${h.orderId}|${h.caseNum}`).join(",")}><span style={mono}>{x.code}</span> × {x.n} in the photo, not recorded in this case{(x.elsewhere || []).length ? ` — the system has ${x.elsewhere.length === 1 && x.elsewhere[0].n === x.n ? "them" : "it"} in ${x.elsewhere.map(h => h.orderId === ck.orderId ? `case ${h.caseNum}` : `${h.orderId} case ${h.caseNum}`).join(", ")}` : ""}</span>)}
     {ck.missing.map((x, i) => <span key={"mi" + i}><span style={mono}>{x.code}</span> × {x.n} recorded here, not seen</span>)}
     {snapped}
     {onlyHidden && <span style={{ fontSize: 13.5, color: NL.SUB }}>{photoOnly ? "If the labels are just hidden, the weight will say so when the case is weighed." : "If the labels are just hidden, the weight will say so — type it."}</span>}
