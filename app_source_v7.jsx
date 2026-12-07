@@ -627,7 +627,7 @@ const SUPABASE_ANON_KEY = "sb_publishable_ZVnaPefnAgf4KfrBFkCmzw_3GfhiAnY";
    on the Admin screen so it can be read out over the phone.
    BUMP THIS on every deploy — and version.txt is generated from it by the
    build, so bumping it here is the only place it needs doing. */
-const APP_VERSION = "2026-12-07.9";
+const APP_VERSION = "2026-12-07.10";
 
 // Single place the Supabase client is built, so the version header can't be
 // applied to the sign-in path and forgotten on the auto-reconnect path.
@@ -19353,7 +19353,7 @@ function ReelRackHex({ r, on, onTap }) {
   return (<button type="button" data-reel-rack-reel={r.code} data-reel-needed={lit ? r.boxes : 0} data-reel-today={held ? "1" : undefined} disabled={held} aria-pressed={on}
     aria-label={`${r.size} ${r.code}${held ? `, ${REEL_READY_TOMORROW.toLowerCase()}` : lit ? `, ${r.boxes} boxes needed` : ""}`} title={held ? REEL_READY_TOMORROW : undefined} onClick={held ? undefined : onTap}
     style={{ padding: "2px 0", border: 0, background: "none", cursor: held ? "not-allowed" : "pointer", display: "flex", flexDirection: "column", alignItems: "center", width: 64, borderRadius: 10, outline: on ? "2.5px solid #1B2B6B" : "none", outlineOffset: 1 }}>
-    <svg viewBox="0 0 60 66" width="56" height="62" style={{ display: "block", opacity: lit ? 1 : held ? 0.3 : 0.38 }} aria-hidden="true">
+    <svg viewBox="0 0 60 66" width="56" height="62" style={{ display: "block", opacity: lit ? 1 : held ? 0.3 : 0.38, filter: lit ? "drop-shadow(0 2px 2px rgba(0,0,0,.28))" : "none" }} aria-hidden="true">
       <polygon points="30,2 57,17 57,49 30,64 3,49 3,17" fill={r.hex} stroke="#1b1b1d" strokeOpacity={held ? 0.8 : 0.35} strokeWidth="1.5" strokeDasharray={held ? "4 3" : undefined} />
       <text x="30" y={r.tag ? 33 : 39} textAnchor="middle" fontSize="15" fontWeight="700" fill={r.ink}>{r.h != null ? r.h.toFixed(2) : "?"}</text>
       {r.tag && <text x="30" y="49" textAnchor="middle" fontSize="11" fontWeight="700" fill={r.ink}>{r.tag}</text>}
@@ -19361,6 +19361,7 @@ function ReelRackHex({ r, on, onTap }) {
     {held ? <span style={{ marginTop: 3, fontSize: 11, fontWeight: 600, color: "#8A4B00", whiteSpace: "nowrap" }}>ready tomorrow</span>
       : lit ? <span style={{ marginTop: 3, background: "#27500A", color: "#fff", borderRadius: 5, padding: "1px 6px", fontSize: 11.5, fontWeight: 600, whiteSpace: "nowrap" }}>{r.boxes} box{r.boxes === 1 ? "" : "es"}</span>
       : <span style={{ marginTop: 3, fontSize: 11, color: INK_MUTED, whiteSpace: "nowrap" }}>{r.metres} m</span>}
+    <span data-reel-rack-code style={{ marginTop: 1, fontSize: 10, color: INK_MUTED, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap", opacity: lit ? 1 : 0.7 }}>{String(r.code).replace(/^PBL/i, "")}{lit ? ` · ${r.metres} m` : ""}</span>
   </button>);
 }
 function ReelRackInfo({ r, onClose }) {
@@ -19389,26 +19390,48 @@ function ReelRackInfo({ r, onClose }) {
 function ReelRackView({ data }) {
   const rack = useMemo(() => { try { return reelRackByGap(data); } catch (e) { return { error: String((e && e.message) || e) }; } },
     [data.glueLineBatches, data.glueRuns, data.bondingRuns, data.ncrs, data.orders, data.lineItems, data.stockPicks]);
-  const [sel, setSel] = useState(null);
+  const [sel, setSel] = useState(null), [only, setOnly] = useState(false);
   const [wide, setWide] = useState(() => { try { return window.innerWidth >= 1000; } catch (e) { return true; } });
   useEffect(() => { const f = () => setWide(window.innerWidth >= 1000); window.addEventListener("resize", f); return () => window.removeEventListener("resize", f); }, []);
   const chosen = useMemo(() => { if (!sel || rack.error) return null; for (const s of rack.shelves) for (const r of s.reels) if (r.code === sel) return r; return null; }, [sel, rack]);
+  /* IMPROVED (admin, 7 Dec 2026: "improve the existing reel rack"): the same rack, with what Carton bays taught it — the
+     figures at the top, "Wanted only", a row of gaps to jump straight to a shelf (Dave walks over knowing the locator, so
+     the gap), and each reel's own code under it so the one on the screen is the one he can find on the rack. */
+  const shown = useMemo(() => rack.error ? [] : rack.shelves.map(s => ({ ...s, list: only ? s.reels.filter(r => r.boxes > 0 && !r.gluedToday) : s.reels })).filter(s => s.list.length), [rack, only]);
+  const jump = (g) => { try { const el = document.querySelector(`[data-reel-rack-shelf="${g}"]`); if (el) el.scrollIntoView({ behavior: "smooth", block: "start" }); } catch (e) { /* no scroll here */ } };
   if (rack.error) return (<div><SectionHeader title={screenName("reelrack", "Reel rack")} /><Panel className="p-4"><div style={{ color: "#B42318", fontSize: 14 }}>The reel rack couldn't be worked out: {rack.error}</div></Panel></div>);
   const panel = { background: "#fff", border: `1px solid ${BORDER}`, borderRadius: 14, padding: 14 };
   const shelvesEl = (<div data-reel-rack>
     {rack.shelves.length === 0 && <div style={{ fontSize: 14, color: INK_MUTED, padding: 12 }}>No reels on the reel rack.</div>}
-    {rack.shelves.map(s => (<div key={s.gapText} data-reel-rack-shelf={s.gapText} style={{ display: "flex", alignItems: "stretch", gap: 8, marginBottom: 12 }}>
+    {only && rack.shelves.length > 0 && !shown.length && <div style={{ fontSize: 14, color: INK_MUTED, padding: 12 }}>No order needs anything on the reel rack right now.</div>}
+    {shown.map(s => (<div key={s.gapText} data-reel-rack-shelf={s.gapText} style={{ display: "flex", alignItems: "stretch", gap: 8, marginBottom: 12, scrollMarginTop: 12 }}>
       <div style={{ flex: "0 0 66px", background: "#1b1b1d", borderRadius: 9, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", padding: "6px 0" }}>
-        <div style={{ fontSize: 22, fontWeight: 700, color: "#fff", lineHeight: 1 }}>{s.gapText}</div><div style={{ fontSize: 11, color: "#c9c9c4", marginTop: 2 }}>gap</div></div>
+        <div style={{ fontSize: 22, fontWeight: 700, color: "#fff", lineHeight: 1 }}>{s.gapText}</div><div style={{ fontSize: 11, color: "#c9c9c4", marginTop: 2 }}>gap</div>
+        <div data-reel-rack-shelf-count style={{ fontSize: 10.5, color: "#9d9d98", marginTop: 6 }}>{s.reels.length} reel{s.reels.length === 1 ? "" : "s"}</div></div>
       <div style={{ flex: 1, minWidth: 0, display: "flex", flexWrap: "wrap", gap: "6px 4px", padding: "2px 4px 6px", borderBottom: "4px solid #1b1b1d", alignContent: "flex-end" }}>
-        {s.reels.map(r => <ReelRackHex key={r.code} r={r} on={sel === r.code} onTap={() => setSel(sel === r.code ? null : r.code)} />)}</div>
+        {s.list.map(r => <ReelRackHex key={r.code} r={r} on={sel === r.code} onTap={() => setSel(sel === r.code ? null : r.code)} />)}</div>
     </div>))}
   </div>);
+  const card = { background: "#fff", border: `1px solid ${BORDER}`, borderRadius: 14 };
+  const stat = (v, l, key) => <div data-reel-rack-stat={key} style={{ ...card, flex: "1 1 110px", padding: "10px 12px" }}><b style={{ display: "block", fontSize: 22, fontWeight: 700, color: NAVY_DEEP }}>{Number(v).toLocaleString("en-GB")}</b><span style={{ fontSize: 12, color: INK_MUTED }}>{l}</span></div>;
   return (<div data-reel-rack-view>
     <SectionHeader title={screenName("reelrack", "Reel rack")} subtitle={`${rack.reels} reels · ${rack.needed} wanted by an order · in gap order · tap a reel to see who needs it`} />
+    <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginBottom: 12 }}>{stat(rack.reels, "reels on the reel rack", "reels")}{stat(rack.metres, "metres on them", "metres")}{stat(rack.needed, "reels an order needs", "needed")}{rack.today > 0 && stat(rack.today, REEL_READY_TOMORROW.toLowerCase(), "today")}</div>
+    <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 10, marginBottom: 10 }}>
+      <div role="tablist" style={{ display: "inline-flex", background: "#EEF0F4", borderRadius: 999, padding: 3 }}>
+        {[[false, "Everything"], [true, "Wanted only"]].map(([v, l]) => <button key={l} type="button" data-reel-rack-filter={v ? "want" : "all"} aria-pressed={only === v} onClick={() => setOnly(v)}
+          style={{ border: 0, padding: "6px 14px", borderRadius: 999, fontSize: 13, fontWeight: 600, cursor: "pointer", background: only === v ? "#fff" : "transparent", color: only === v ? NAVY_DEEP : INK_MUTED, boxShadow: only === v ? "0 1px 3px rgba(0,0,0,.12)" : "none" }}>{l}</button>)}
+      </div>
+      <div data-reel-rack-gaps style={{ display: "flex", flexWrap: "wrap", gap: 5, alignItems: "center" }}>
+        <span style={{ fontSize: 12, color: INK_MUTED, marginRight: 2 }}>Go to gap</span>
+        {shown.map(s => { const want = s.list.some(r => r.boxes > 0 && !r.gluedToday);
+          return <button key={s.gapText} type="button" data-reel-rack-jump={s.gapText} onClick={() => jump(s.gapText)}
+            style={{ border: 0, cursor: "pointer", borderRadius: 7, padding: "3px 8px", fontSize: 12.5, fontWeight: 700, fontVariantNumeric: "tabular-nums", background: "#1b1b1d", color: "#fff", boxShadow: want ? "inset 0 -3px 0 #3FA34D" : "none" }}>{s.gapText}</button>; })}
+      </div>
+    </div>
     <div style={{ display: "flex", flexWrap: "wrap", gap: "6px 16px", alignItems: "center", fontSize: 13, color: INK_MUTED, marginBottom: 10 }}>
       <span><span style={{ background: "#27500A", color: "#fff", borderRadius: 5, padding: "1px 6px", fontWeight: 600 }}>40 boxes</span> needed by an order</span>
-      <span>faded = nobody needs it right now</span>{rack.today > 0 && <span data-reel-rack-today={rack.today}>dashed = {REEL_READY_TOMORROW.toLowerCase()} ({rack.today})</span>}</div>
+      <span>faded = nobody needs it right now</span><span>green underline on a gap = something there is needed</span>{rack.today > 0 && <span data-reel-rack-today={rack.today}>dashed = {REEL_READY_TOMORROW.toLowerCase()} ({rack.today})</span>}</div>
     {wide ? <div style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr) 330px", gap: 16, alignItems: "start" }}>
       {shelvesEl}<div style={{ ...panel, position: "sticky", top: 12 }}><ReelRackInfo r={chosen} /></div></div>
       : <>{shelvesEl}<div style={{ height: chosen ? 260 : 0 }} />
