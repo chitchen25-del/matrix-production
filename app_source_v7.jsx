@@ -12,7 +12,7 @@ import { readBoxCodes, readWords } from "./mx_ocr.js";
 import { BOX_LOCATIONS, madeCorrectionMoves, MOVEMENT_KINDS, SIGNED_MOVEMENT_KINDS, boxLinesFor, boxWhereabouts, cartonForNewEntry, cartonLedger, cartonOfEntry, caseProducts, casesHoldingBox, casesWithLedgerContents, freeInCartonFor, identityGateRefusal, inLiveCases, ledgerCaseContents, moveAdjusted, moveAllocated, moveCounted, moveMade, movePlaced, moveSampled, moveScrapped, moveShipped, moveUnallocated, moveUnplaced, movementRefusal, orderBoxes, orderCaseProducts, orderHoldings, placeLabel, placeOf, placeRefusalFor, runWhereabouts, placedBoxForm, placedBoxesByCase, projectBox, reconcileLedgerToStored, repackFacts, sizeWhereabouts, syncCaseRowsToLedger, takeOffOrder, traceLot, withLedgerFigures } from "./mx_ledger.js";
 import { fullCaseNums, orderPalletPlan, caseWeightsEstimate, palletPlanByWeight, BOX_CASE_SIZES, CASES_PER_PALLET, palletPlan, casePalletShown, ONE_PALLET_MAX_BOXES, onePalletCheck, CASE_BAND_ORDER, CASE_MAX_SIZE_DEFAULT, EMPTY_ON_PURPOSE, MONTH_LETTERS, PLAN_BAND_ORDER, STANDARD_BOX_TYPES, allocateCaseDetails, allocationRefusal, amendmentsFor, applyAmendmentReduction, arrangeBoxesThenReels, arrangeCases, arrangedCasesForOrder, backfillPlannedCases, batchesAvailableRows, batchesAvailableRowsFresh, boxOutOfOrderCases, buildCombinedCases, buildPackingPlan, caseShownSize, caseTileScale, cartonFor, cartonMismatch, caseContentLines, caseFill, caseKindOf, casePalletOf, casePlanLines, casePlanned, caseRangeLabel, caseRecordFor, caseRowId, caseRunsLabel, caseSortKey, caseState, caseView, caseWeightOf, caseWeightQuery, oddCaseWeights, compareCaseSort, computeMakeLists, dateFromReelCode, dedupeCaseRows, dismissalMap, findDiscrepancies, findDiscrepanciesFresh, hasCasePlan, isCaseClosed, isReelCase, isReelFulfilled, isStrongTapeOrder, liveMapEntries, mergePlannedRows, openCasesForOrder, openIssues, openPickSheets, orderBoxTypes, orderCaseCount, orderHasStarted, orderShortfall, ordersMissingPlan, ordersNeedingSpec, packedOutsideSpecs, packingShort, parseCodeDate, patchMapsFromCaseRecords, planAmendment, planBandFor, planCutForLine, planForMove, planOrderMismatches, planOrderRefusal, planRowsForNewOrder, planSpacesFor, plannableLines, plannedCasesFor, proposeCut, readDiscrepancyDismissals, reelsPerCase, refillCases, renumberAfterRemoval, resolveCaseContents, sameContents, shortCaseSpec, sortLinesForCases, specInCarton, specOfBoxInCase, subtractConfirmed, subtractPlanned, tapeFits, tapeRefusal, twinCartonSpec, bondedTwinSpecs, upBox, planVsOrder, discrepancyTriage, discrepancyWords, reelPlanInputs, orderMakePlan, caseWorkState } from "./mx_packing.js";
 import { ackVatKey, customerHsCode, orderAddressFor, tidyAddress, newerShipmentFor, shippedDayOf, EMPTY_CASE_KG, glueSheetDoc, manifestWeights, officeSummary, money, bondingListDoc, caseLabelDoc, caseExtrasFor, caseLabelInner, caseLabelRange, caseLabelLayoutKey, CASE_LABEL_CSS, CASE_LABEL_LAYOUTS, ACK_VAT_TREATMENTS, LOGO_B64, MATRIX_EORI, MATRIX_VAT_NUMBER, PAPER_CSS, boxContentsLine, lastPriceFor, manifestReadiness, orderAckDoc, xeroInvoiceText, orderShipmentWeight, orderThreads, ordersLeftDoc, pEsc, pN2, packingListRows, paperFoot, paperHead, paperRunHead, pickSheetDoc, portalOrdersWaiting, productionSheetDoc, shippingManifestDoc, shippingManifestEmail, suggestedVatTreatment, unreadFromCustomers, customerGaps, VAT_RECORD_VALUE, VAT_WORDS, correctedManifest, caseDimsOf, manifestBoughtIn, deliveryAddressesOf, deliverToChoice, packingSheetCuts, PACKING_SHEET_CASES, PACKING_SHEET_PRODUCTS } from "./mx_papers.js";
-import { ALL_GLUE_DIES, dpCardsState, dpClearReelEstimate, DEFAULT_SCHEDULE_SETTINGS, GLUE_DIES_10MM, GLUE_DIES_12MM, GLUE_DIES_7MM, GLUE_DIES_7MM_OS, GLUE_DIE_12_DOUBLE, GLUE_DIE_GROUPS, SMALL_KEYWORDS, ULTRA_SR_COLOURS, WORK_HOURS, addWorkHours, addWorkingDays, batchMeterageUsed, glueReelHours, planDayAmount, workDayFraction, rackReels, reelIsCleared, reelState, reelUsedByCode, scrappedReelCodes, buildDailyPlan, classifySize, dueDateLabel, dueDateRows, formatOrderBreakdown, gapFromSpec, glueDiesForSpec, glueLineSequence, glueSizeOfProduct, glueReelPool, glueUsableFrom, scheduleTweaksOf, glueChangeBetween, scheduleRulesOf, glueChangeoverStats, learnFromTweaks, glueRangeOf, LEARN_AFTER, glueReelOffAt, SAME_PVC_CHANGE_MIN, hoursOn, isDelivery, isSmallItem, boughtInToPick, boughtInShort, localDateKey, measuredRates, nextWorkMoment, nextWorkingMorning, orderDialSegments, orderFinishDates, planOrderCompare, glueListOrdersFor, packingReadyRows, packingReadyRowsStored, planDaysUntil, planDueReason, planScore, planSlips, planSnapshotRow, promiseOptions, readyToShip, schedulePrep, scheduleSettingsOf, sizeKeyOfProduct, top2PriorityOrders, top2SizeRows, unrankableOrders, workCalendar , reelBaseLabel, reelRackByGap } from "./mx_planning.js";
+import { ALL_GLUE_DIES, dpCardsState, dpClearReelEstimate, DEFAULT_SCHEDULE_SETTINGS, GLUE_DIES_10MM, GLUE_DIES_12MM, GLUE_DIES_7MM, GLUE_DIES_7MM_OS, GLUE_DIE_12_DOUBLE, GLUE_DIE_GROUPS, SMALL_KEYWORDS, ULTRA_SR_COLOURS, WORK_HOURS, addWorkHours, addWorkingDays, batchMeterageUsed, glueReelHours, planDayAmount, workDayFraction, rackReels, reelIsCleared, reelState, reelUsedByCode, scrappedReelCodes, buildDailyPlan, classifySize, dueDateLabel, dueDateRows, formatOrderBreakdown, gapFromSpec, glueDiesForSpec, glueLineSequence, glueSizeOfProduct, glueReelPool, glueUsableFrom, scheduleTweaksOf, glueChangeBetween, scheduleRulesOf, glueChangeoverStats, learnFromTweaks, glueRangeOf, LEARN_AFTER, glueReelOffAt, SAME_PVC_CHANGE_MIN, hoursOn, isDelivery, isSmallItem, boughtInToPick, boughtInShort, localDateKey, measuredRates, nextWorkMoment, nextWorkingMorning, orderDialSegments, orderFinishDates, planOrderCompare, glueListOrdersFor, packingReadyRows, packingReadyRowsStored, planDaysUntil, planDueReason, planScore, planSlips, planSnapshotRow, promiseOptions, readyToShip, schedulePrep, scheduleSettingsOf, sizeKeyOfProduct, top2PriorityOrders, top2SizeRows, unrankableOrders, workCalendar , reelBaseLabel, reelRackByGap, cartonBaysOf } from "./mx_planning.js";
 import { pvcCodeCheck, BONDING_BOXES_PER_DAY_MIN, DERIVED_RUN_GAP_HOURS, DERIVED_RUN_KEYS, EVA_YIELD_MIN_SAMPLE, GLUE_MEASURE_TOLERANCE_PCT, PVC_COLOUR_BY_HEIGHT, PVC_DEFAULT_COLOUR, REEL_METRES_TYPICAL, batchDeleteWarning, bondingOutputByDay, categoryLowest, categoryTotal, deriveRuntimeHours, derivedGlueRuns, evaDieForRow, evaRackRows, evaYieldByDie, extrudedReelCheck, extrudedReelsForSize, extrudedReelsForSpec, extrudedReelsMatching, extrusionScheduleRows, glueDieByLabel, glueDiesForWidthOf, glueLineScheduleRows, glueLineScheduleRowsFresh, glueRunReels, glueRunTarget, glueRunTotals, glueSizeKey, glueSpecMalformed, lastGlueBatchUsed, lastToolingUse, sizeToolingFacts, lastDirectSettingsFor, extrudedWidthCheck, catalogueBaseExtras, toolingUseHistory, glueDieUseHistory, glueDieSpells, toolingRunHistory, rowBaseOf, runSettingPairs, runLineText, learnedReelMetres, materialBatchCode, materialStockFrom, materialsGroupedByCategory, metersPerBoxWarning, minutesSinceLastReel, normalWeightFor, productPipeline, pvcCodeForSpec, pvcColourForSpec, recommendedBatch, recordMaterialMovement, reelCapacityWarning, reelDiscrepancy, reelIsIndirect, reelOverConsumption, runningReelDiscrepancy, samePin, toolingUnplaced, unknownReelWarning, withGlueRunSettings, withMaterialFigures, withPrefixFor, evaOutlook, evaDieForSpec, evaCodeFacts, EXTRUDED_REEL_SOFT_DAYS, extrudedOn } from "./mx_production.js";
 // (mx_promises.js — the retired promise readers — removed 24 Sep 2026)
 import { REEL_READY_TOMORROW, iomTodayISO, reelGluedToday, bondedAsBoxes, reelAsBoxes, CARTON_MEMO, CORRECTED_OUT, CORRECTED_RUNS, DEFAULT_BOX_TYPE, GLUE_REEL_FROM_RUN_KEYS, GLUE_RUN_SETTING_KEYS, INDIRECT_HISTORY_SAMPLE, KEN_BOX_TYPE, MEMO_STATS, MEMO_STORE, METERS_PER_BOX_DEFAULT, NO_PROMISES, SPEC_REF_CACHE, batchesAvailableRowsStored, bondingOffer, boxTypeNameOf, kPinEquivalent, boxedStockAvailable, boxedStockAvailableFresh, boxedStockAvailableStored, cartonStockFor, cartonStockForFresh, doubleGapOf, evaDiesForGap, extractMeterageSuffix, formById, formIdFor, fullerSpec, glueLineScheduleRowsStored, glueRunOf, glueSettingsFor, groupAssignedRunsByLineItem, isExceed, isKenPin, isMini, isOffCentre, isReelSpec, ledgerCorrectedRuns, ledgerCorrectedRunsFresh, ledgerView, localISO, looseSpecMatch, memoCall, memoDeepFreeze, memoGlobals, memoSameArg, mergeSplitRuns, normalizeSpec, orderBoxTypeFor, orderLineItems, orderMadeQty, orderOutstanding, orderPctComplete, orderPctCompleteStored, orderProgress, orderStageNow, stageNow, dueStateOf, dueCounts, isLiveOrder, isLiveWork, isWebsiteRequest, isProvisional, lineNeeds, reelPoolsOf, reelYieldStats, reelBoxesHonest, orderPickable, orderPickablePercent, orderPickablePercentStored, orderTotalItems, orderTotalValue, otherStockBalance, otherStockUsed, pickableNow, pickableNowFresh, predictRunDestinations, productKey, productParts, productRowKey, sameProductParts, productionOutstandingRows, productionOutstandingRowsFresh, productionOutstandingRowsStored, ptOf, rangeBoxFor, refsEquivalent, resolveProduct, runCustomer, runMatchesLine, runsForOrder, runsIndirect, runsIndirectByRule, sameSizeSpec, shelfBoxFitsBoxType, specCandidateIndex, specDimensions, specIsReel, specMeterage, specRef, sizeSortPair, daysFromTodayISO, metresPerBoxFor, metresPerBoxFrom, stockFormMatchesLine, todayISO, whatsLeftRows , glueLineNeedRowsAll, resolveOrderLine, planReels, uncheckedShelfStock, tapeLast , reelServesSpec } from "./mx_stock.js";
@@ -627,7 +627,7 @@ const SUPABASE_ANON_KEY = "sb_publishable_ZVnaPefnAgf4KfrBFkCmzw_3GfhiAnY";
    on the Admin screen so it can be read out over the phone.
    BUMP THIS on every deploy — and version.txt is generated from it by the
    build, so bumping it here is the only place it needs doing. */
-const APP_VERSION = "2026-12-07.7";
+const APP_VERSION = "2026-12-07.8";
 
 // Single place the Supabase client is built, so the version header can't be
 // applied to the sign-in path and forgotten on the auto-reconnect path.
@@ -11382,7 +11382,7 @@ function GlueLinePortalView({ data, setData }) {
    Records, the rest under More; counts where work is waiting; the open screen a white pill. */
 const DESK_NAVY = BRAND_NAVY, DESK_OR = BRAND_OR;
 const DESK_BAND = "linear-gradient(160deg,#1B2B6B 0%,#223A8E 70%,#2A4BB0 100%)";
-const DESK_ICON = { planner: "☰", home: "◷", dashboard: "▤", finish: "▦", stock: "▥", reelrack: "⬡", pick: "✓", packing: "▣", stocktake: "☑", glueline: "◎", bonding: "⧉", extrusion: "⇉", eva: "◍",
+const DESK_ICON = { planner: "☰", home: "◷", dashboard: "▤", finish: "▦", stock: "▥", reelrack: "⬡", cartonbays: "▦", pick: "✓", packing: "▣", stocktake: "☑", glueline: "◎", bonding: "⧉", extrusion: "⇉", eva: "◍",
   metrics: "◔", materials: "◫", customers: "☺", production: "≣", gluelineschedule: "≡", batches: "⊞", labels: "▭", caselabels: "▭", ncr: "⚑", register: "☰", products: "◇", tooling: "⚒", messages: "✉", overview: "◉", admin: "⚙", completed: "✔" };
 function DeskNav({ data, view, go, allowed }) {
   const [more, setMore] = useState(false);
@@ -11417,7 +11417,7 @@ function DeskNav({ data, view, go, allowed }) {
     {/* (Chris, 4 Oct 2026: "swap glue line with baseline so it now reads log glue line, and baseline and Eva is under the
         'do' section … better section names than 'look at' 'do'") — AT A GLANCE (what's going on), ON THE FLOOR (the jobs,
         in the order the work goes), SET-UP. */}
-    {head("AT A GLANCE")}{item("home", screenName("home", "Today"))}{item("dashboard", screenName("dashboard", "Orders"), live.length || null)}{item("finish", screenName("finish", "Plan"))}{!planLensesHere() && item("production", screenName("production", "Production list"))}{item("stock", screenName("stock", "Stock"))}{item("reelrack", screenName("reelrack", "Reel rack"))}
+    {head("AT A GLANCE")}{item("home", screenName("home", "Today"))}{item("dashboard", screenName("dashboard", "Orders"), live.length || null)}{item("finish", screenName("finish", "Plan"))}{!planLensesHere() && item("production", screenName("production", "Production list"))}{item("stock", screenName("stock", "Stock"))}{item("reelrack", screenName("reelrack", "Reel rack"))}{item("cartonbays", screenName("cartonbays", "Carton bays"))}
     {head("ON THE FLOOR")}{item("extrusion", screenName("extrusion", "Baseline extrusion"))}{item("eva", screenName("eva", "EVA"))}{item("pick", screenName("pick", "Pick"), counts.pick || null, false, firstPick)}{item("packing", screenName("packing", "Packing"), counts.ship || null)}{item("caselabels", screenName("caselabels", "Case Labels"))}{item("stocktake", screenName("stocktake", "Stock take"))}{item("portal", screenName("portal", "Glue line portal"))}{item("efficiency", screenName("efficiency", "Line efficiency"))}
     {/* ONE PLACE FOR EACH THING (Chris, 4 Oct 2026: "take out multiple buttons for the same thing … three places to add an
         order"): Bonding and Glue line are the quick buttons above, Labels is Print labels, Customers and Shipped
@@ -19414,6 +19414,98 @@ function ReelRackView({ data }) {
       : <>{shelvesEl}<div style={{ height: chosen ? 260 : 0 }} />
         {chosen && <div data-reel-rack-sheet style={{ ...panel, position: "fixed", left: 10, right: 10, bottom: nlOnNow() ? "calc(86px + env(safe-area-inset-bottom))" : 12, zIndex: 950, maxHeight: "45vh", overflowY: "auto", boxShadow: "0 10px 30px rgba(15,23,42,.25)" }}>
           <ReelRackInfo r={chosen} onClose={() => setSel(null)} /></div>}</>}
+  </div>);
+}
+/* THE CARTON BAYS (admin, 7 Dec 2026: "Mock up a carton shelf like that in bays … think aesthetically pleasing and redesign …
+   That's more like it, put it under reel rack on system"). The mock he picked (v3): each bay a white card where it sits on the
+   racking (A at the top, column 1 on the left, a thin orange beam under it); each box code a tile in its product colour with
+   its height, gap and boxes; the boxes an order takes from it under it, the rest muted; dashed amber = not checked yet;
+   "Wanted only" hides what no order needs. Tap a tile: who takes it. The figures are cartonBaysOf (mx_planning). */
+const CB_RACKS = [["A to E", "ABCDE"], ["F to J", "FGHIJ"], ["K to O", "KLMNO"], ["P to T", "PQRST"], ["U to Z", "UVWXYZ"]];
+function CartonTile({ x, on, onTap }) {
+  const lit = x.wanted > 0, pale = x.ink !== "#fff";
+  return (<button type="button" data-carton={x.code} data-carton-wanted={x.wanted} aria-pressed={on} aria-label={`${x.spec}, ${x.n} boxes${lit ? `, ${x.wanted} wanted` : ""}`} onClick={onTap}
+    style={{ border: 0, background: "none", padding: 0, cursor: "pointer", display: "flex", flexDirection: "column", alignItems: "center", gap: 4, width: 70, borderRadius: 10 }}>
+    <span style={{ position: "relative", width: 70, height: 56, borderRadius: 9, display: "flex", flexDirection: "column", justifyContent: "center", padding: "0 6px 0 8px", textAlign: "left", boxSizing: "border-box",
+      background: x.hex, color: x.ink, boxShadow: "inset 0 -6px 0 rgba(0,0,0,.10)", border: pale && /^#F[0-9A-F]F/i.test(x.hex) ? "1px solid #d6d6d0" : 0,
+      filter: lit ? "none" : "saturate(.35)", opacity: lit ? 1 : 0.45, outline: on ? "2.5px solid #1b1b1d" : !x.checked ? "2px dashed #C77A00" : "none", outlineOffset: 2 }}>
+      <span style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 4 }}>
+        <span style={{ fontSize: 15, fontWeight: 700, lineHeight: 1 }}>{x.face[0]}</span>
+        <span data-carton-n style={{ minWidth: 18, height: 16, borderRadius: 8, background: "rgba(255,255,255,.92)", color: "#1b1b1d", fontSize: 10, fontWeight: 700, display: "inline-flex", alignItems: "center", justifyContent: "center", padding: "0 4px" }}>{x.n}</span></span>
+      {x.face[1] && <span style={{ fontSize: 11.5, fontWeight: 600, opacity: 0.92, marginTop: 3, whiteSpace: "nowrap" }}>{x.face[1]}</span>}
+      {x.face[2] && <span style={{ alignSelf: "flex-start", marginTop: 3, fontSize: 8.5, fontWeight: 700, borderRadius: 4, padding: "0 3px", background: "rgba(0,0,0,.18)", whiteSpace: "nowrap" }}>{x.face[2]}</span>}
+    </span>
+    {lit ? <span style={{ fontSize: 10.5, fontWeight: 600, color: "#fff", background: "#2F6B12", borderRadius: 6, padding: "1px 6px", whiteSpace: "nowrap" }}>{x.wanted} wanted</span>
+      : <span style={{ fontSize: 10.5, color: INK_MUTED, whiteSpace: "nowrap" }}>{x.checked ? "in stock" : "not checked"}</span>}
+  </button>);
+}
+function CartonInfo({ x, onClose }) {
+  if (!x) return <div data-carton-info style={{ fontSize: 14, color: INK_MUTED }}>Tap a carton to see who wants it.</div>;
+  return (<div data-carton-info={x.code}>
+    <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+      <span style={{ width: 14, height: 14, borderRadius: 4, background: x.hex, border: "1px solid rgba(0,0,0,.2)", flex: "0 0 14px" }} />
+      <span style={{ fontSize: 15.5, fontWeight: 700, color: NAVY_DEEP, flex: 1 }}>{x.spec}</span>
+      <span style={{ background: "#1b1b1d", color: "#fff", fontWeight: 700, fontSize: 14, borderRadius: 7, padding: "3px 8px" }}>{x.bay || "no bay"}</span>
+      {onClose && <button type="button" data-carton-close onClick={onClose} aria-label="Close" style={{ border: 0, background: "#F1F2F6", borderRadius: 16, width: 32, height: 32, fontSize: 16, cursor: "pointer", color: NAVY_DEEP }}>✕</button>}
+    </div>
+    <div style={{ margin: "4px 0 10px", fontSize: 13.5, color: INK_MUTED }}>{x.code} · {x.n} box{x.n === 1 ? "" : "es"}{x.alsoIn.length ? ` · also in ${x.alsoIn.join(", ")}` : ""}{!x.checked && <span style={{ color: "#A35F00", fontWeight: 600 }}> · not checked yet</span>}</div>
+    {x.who.length ? <>
+      <div style={{ color: "#2F6B12", fontWeight: 700, fontSize: 14.5, marginBottom: 4 }}>{x.wanted} of these go to {x.who.length === 1 ? "an order" : `${x.who.length} orders`}</div>
+      {x.who.map(w => <div key={w.orderId} data-carton-who={w.orderId} style={{ display: "flex", justifyContent: "space-between", gap: 8, borderTop: `1px solid ${BORDER}`, padding: "5px 0", fontSize: 14, color: INK }}>
+        <span>{w.customer} <span style={{ color: INK_MUTED }}>{w.orderId}</span></span><b>{w.qty}</b></div>)}
+    </> : <div style={{ fontSize: 14, color: INK_MUTED }}>No order takes from this box right now.</div>}
+    {x.short > 0 && <div style={{ marginTop: 8, fontSize: 12.5, color: INK_MUTED }}>The size is still {x.short} box{x.short === 1 ? "" : "es"} short after the shelf — on the Production list.</div>}
+  </div>);
+}
+function CartonBaysView({ data }) {
+  const cb = useMemo(() => { try { return cartonBaysOf(data); } catch (e) { return { error: String((e && e.message) || e) }; } },
+    [data.bondingRuns, data.stockPicks, data.movements, data.cases, data.orders, data.lineItems]);
+  const [sel, setSel] = useState(null), [only, setOnly] = useState(false);
+  const [w, setW] = useState(() => { try { return window.innerWidth; } catch (e) { return 1200; } });
+  useEffect(() => { const f = () => setW(window.innerWidth); window.addEventListener("resize", f); return () => window.removeEventListener("resize", f); }, []);
+  const wide = w >= 1000, narrow = w < 640;
+  const chosen = useMemo(() => { if (!sel || cb.error) return null; for (const b of cb.bays) for (const x of b.codes) if (x.code === sel) return x; return cb.noBay.find(x => x.code === sel) || null; }, [sel, cb]);
+  if (cb.error) return (<div><SectionHeader title={screenName("cartonbays", "Carton bays")} /><Panel className="p-4"><div style={{ color: "#B42318", fontSize: 14 }}>The carton bays couldn't be worked out: {cb.error}</div></Panel></div>);
+  const card = { background: "#fff", border: `1px solid ${BORDER}`, borderRadius: 14 };
+  const stat = (v, l) => <div style={{ ...card, flex: "1 1 110px", padding: "10px 12px" }}><b style={{ display: "block", fontSize: 22, fontWeight: 700, color: NAVY_DEEP }}>{Number(v).toLocaleString("en-GB")}</b><span style={{ fontSize: 12, color: INK_MUTED }}>{l}</span></div>;
+  const tap = (x) => setSel(sel === x.code ? null : x.code);
+  const racks = CB_RACKS.map(([title, letters]) => {
+    const bays = cb.bays.filter(b => letters.includes(b.level)); if (!bays.length) return null;
+    const cols = [...new Set(bays.map(b => b.col))].sort((a, b) => a - b), levels = [...letters].filter(L => bays.some(b => b.level === L));
+    return (<div key={title}>
+      <div style={{ fontSize: 11, letterSpacing: 1.2, textTransform: "uppercase", color: INK_MUTED, margin: "6px 2px 8px", fontWeight: 700 }}>Bays {title}</div>
+      <div style={{ display: "grid", gap: 10, marginBottom: 18, gridTemplateColumns: narrow ? "1fr" : cols.map(() => "minmax(0,1fr)").join(" ") }}>
+        {levels.flatMap(L => cols.map(c => {
+          const b = bays.find(x => x.level === L && x.col === c);
+          if (!b) return narrow ? null : <div key={`${L}${c}`} style={{ border: `1px dashed ${BORDER}`, borderRadius: 14, display: "flex", alignItems: "center", justifyContent: "center", minHeight: 60, fontSize: 12, color: INK_MUTED }}>{L}{c} · nothing recorded</div>;
+          const list = only ? b.codes.filter(x => x.wanted > 0) : b.codes;
+          return (<div key={b.bay} data-carton-bay={b.bay} style={{ ...card, padding: "10px 10px 0", display: "flex", flexDirection: "column", minWidth: 0, overflow: "hidden" }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 10 }}>
+              <span style={{ background: "#1b1b1d", color: "#fff", fontWeight: 700, fontSize: 14, borderRadius: 7, padding: "3px 8px" }}>{b.bay}</span>
+              <span style={{ fontSize: 12, color: INK_MUTED }}>{b.codes.length} code{b.codes.length === 1 ? "" : "s"} · {b.boxes} boxes</span></div>
+            <div style={{ display: "flex", flexWrap: "wrap", gap: "10px 8px", alignContent: "flex-start", flex: 1, paddingBottom: 10 }}>
+              {list.length ? list.map(x => <CartonTile key={x.code} x={x} on={sel === x.code} onTap={() => tap(x)} />) : <span style={{ fontSize: 12, color: INK_MUTED, padding: "4px 0 6px" }}>Nothing here an order wants.</span>}</div>
+            <div style={{ height: 4, margin: "0 -10px", background: "linear-gradient(90deg,#EE7A1E,#F39A4D)" }} />
+          </div>);
+        }))}
+      </div></div>);
+  });
+  const shelves = (<div data-carton-bays>
+    {racks}
+    {cb.noBay.length > 0 && <div data-carton-nobay={cb.noBay.length} style={{ fontSize: 12.5, color: INK_MUTED, margin: "-6px 2px 4px" }}>{cb.noBay.length} more code{cb.noBay.length === 1 ? " is" : "s are"} on the shelf with no bay recorded — Stock take puts them in their bay.</div>}
+  </div>);
+  return (<div data-carton-bays-view>
+    <SectionHeader title={screenName("cartonbays", "Carton bays")} subtitle="Every box on the shelf, bay by bay · tap a carton to see who wants it" />
+    <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginBottom: 14 }}>{stat(cb.bays.length, "bays")}{stat(cb.codes, "box codes in bays")}{stat(cb.boxes, "boxes")}{stat(cb.wantedCodes, "codes an order takes from")}</div>
+    <div role="tablist" style={{ display: "inline-flex", background: "#EEF0F4", borderRadius: 999, padding: 3, margin: "2px 0 12px" }}>
+      {[[false, "Everything"], [true, "Wanted only"]].map(([v, l]) => <button key={l} type="button" data-carton-filter={v ? "want" : "all"} aria-pressed={only === v} onClick={() => setOnly(v)}
+        style={{ border: 0, padding: "6px 14px", borderRadius: 999, fontSize: 13, fontWeight: 600, cursor: "pointer", background: only === v ? "#fff" : "transparent", color: only === v ? NAVY_DEEP : INK_MUTED, boxShadow: only === v ? "0 1px 3px rgba(0,0,0,.12)" : "none" }}>{l}</button>)}
+    </div>
+    {wide ? <div style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr) 330px", gap: 16, alignItems: "start" }}>
+      {shelves}<div style={{ ...card, padding: 14, position: "sticky", top: 12 }}><CartonInfo x={chosen} /></div></div>
+      : <>{shelves}<div style={{ height: chosen ? 260 : 0 }} />
+        {chosen && <div data-carton-sheet style={{ ...card, padding: 14, position: "fixed", left: 10, right: 10, bottom: nlOnNow() ? "calc(86px + env(safe-area-inset-bottom))" : 12, zIndex: 950, maxHeight: "45vh", overflowY: "auto", boxShadow: "0 10px 30px rgba(15,23,42,.25)" }}>
+          <CartonInfo x={chosen} onClose={() => setSel(null)} /></div>}</>}
   </div>);
 }
 function BatchesAvailableView({ data, setData }) {
@@ -43470,6 +43562,7 @@ const NL_ICON = {
   scan: "M4 8V5h3M17 5h3v3M20 16v3h-3M7 19H4v-3M8 9v6M10.5 9v6M13 9v6M15.5 9v6",
   stock: "M4 3v18M20 3v18M4 10h16M4 17h16M6.5 6.5h4V10h-4zM12.5 7.5H16V10h-3.5zM7 13.5h5V17H7z",
   reelrack: "M12 3l7.8 4.5v9L12 21l-7.8-4.5v-9zM12 9.6a2.4 2.4 0 1 0 0 4.8 2.4 2.4 0 0 0 0-4.8z",
+  cartonbays: "M3 20h18M4 4v16M20 4v16M4 12h16M6.5 8h4v4h-4zM12 9h5v3h-5zM6.5 15.5h6V20h-6zM14 16.5h3.5V20H14z",
   everything: "M4 4h6.5v6.5H4zM13.5 4H20v6.5h-6.5zM4 13.5h6.5V20H4zM13.5 13.5H20V20h-6.5z",
   learning: "M4 19h16M5 15l4-5 3.5 3L19 6M15.5 6H19v3.5M5 15h.01M9 10h.01M12.5 13h.01",
   extrusion: "M6.5 3h5l-1.5 3h-2zM3 6h12v5H3zM5 8.5l1-1 1 2 1-2 1 2 1-2 1 2 1-1M15 7h2.5v3H15M17.5 8.5H21M5.5 11v3M12.5 11v3M2.5 14h13",
@@ -43533,7 +43626,7 @@ function nlTabFor(view) {
   if (view === "home") return "home";
   if (view === "learning") return "learning";
   if (["dashboard", "orders", "packing", "pick", "neworders", "completed", "clientorders", "customers"].includes(view)) return "dashboard";
-  if (view === "stock" || view === "reelrack") return "stock";
+  if (view === "stock" || view === "reelrack" || view === "cartonbays") return "stock";
   return "everything";
 }
 function NLTabBar({ view, go, onScan, hidden = false, activeTab = null }) {
@@ -44493,7 +44586,7 @@ function NLEverything({ data, go, onBackup = null, backupAge = null, onSearch = 
   const byKey = new Map(NAV.map(n => [n.key, n]));
   /* The Daily plan is folded into the Schedule on the phone (4 Oct 2026, "one plan") — its tile is gone; a link to it
      opens Schedule → The lines. */
-  const groups = [["The line", ["extrusion", "glueline", "bonding", "packing", "pick", "eva"]], ["Planning", ["priorities", "finish", "production", "gluelineschedule", "batches", "reelrack", "materials"]],
+  const groups = [["The line", ["extrusion", "glueline", "bonding", "packing", "pick", "eva"]], ["Planning", ["priorities", "finish", "production", "gluelineschedule", "batches", "reelrack", "cartonbays", "materials"]],
     ["Customers and quality", ["customers", "messages", "overview", "register", "ncr", "metrics"]], ["Set-up", ["products", "tooling", "labels", "caselabels", "admin"]]];
   const shown = new Set(groups.flatMap(g => g[1]));
   const rest = NAV.filter(n => !n.hidden && !n.deskOnly && !shown.has(n.key) && !["dashboard", "stock", "daily", "home"].includes(n.key)).map(n => n.key);
@@ -44794,7 +44887,7 @@ function NLStock({ data, setData, go, openBox, openStockTab, onScan, onSearch, a
           {disc > 0 && <NLRow first={unchecked.length === 0 && missing === 0} lead={<NLSq name="admin" />} title={`${disc} don't add up`} sub="Counts that disagree with the records — a count settles each" right={<NLIcon name="chev" size={18} color="#8A93A8" sw={2} />} onClick={() => openStockTab("discrepancies")} />}
         </NLCard>}</NLIn>
       <NLIn i={3}><NLEyebrow>Tools</NLEyebrow><div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 8 }}>
-        {tile("Found a box", "stocktake", () => openStockTab("history"), "found")}{tile("Stock take", "pick", () => go("stocktake"), "stocktake")}{tile("Wrong stock in a case", "packing", () => openStockTab("wrongcase"), "wrongcase")}{screenAllowed("reelrack") && tile("Reel rack, by gap", "reelrack", () => go("reelrack"), "reelrack")}</div></NLIn>
+        {tile("Found a box", "stocktake", () => openStockTab("history"), "found")}{tile("Stock take", "pick", () => go("stocktake"), "stocktake")}{tile("Wrong stock in a case", "packing", () => openStockTab("wrongcase"), "wrongcase")}{screenAllowed("reelrack") && tile("Reel rack, by gap", "reelrack", () => go("reelrack"), "reelrack")}{screenAllowed("cartonbays") && tile("Carton bays", "cartonbays", () => go("cartonbays"), "cartonbays")}</div></NLIn>
     </>)}
     {tab === "reels" && (<NLIn i={1}><NLEyebrow right={<span style={{ letterSpacing: 0, textTransform: "none", fontWeight: 500 }}>{fmt(Math.round(rack.metres))} m left</span>}>On the reel rack · by size</NLEyebrow>
       <NLCard>{reelGroups.length === 0 && <div style={{ padding: "14px 16px", fontSize: 14, color: NL.SUB }}>Nothing on the reel rack.</div>}
@@ -48074,6 +48167,7 @@ function nlBandFor(view, data) {
     tooling: ["Tooling", "Pins, speeds and what each size ran last", null], labels: ["Labels", "Reel and box label printing", null], caselabels: ["Case Labels", "The address label on each case", null],
     gluelineschedule: ["Glue line schedule", "What to glue, in order", null], batches: ["Batches to bond", `${rack} reels on the reel rack`, null],
     reelrack: ["Reel rack", `${rack} reels, in gap order · tap one to see who needs it`, null],
+    cartonbays: ["Carton bays", "Every box on the shelf, bay by bay · tap one to see who wants it", null],
     messages: ["Messages", "Between the office and the floor", null], overview: ["Matrix overview", "The whole business at a glance", null],
     register: ["Register", `${(data.issues || []).filter(i => i && !i.deleted && !i.resolvedAt).length} open`, null], ncr: ["NCR log", "Non-conformance reports", null],
     metrics: (() => { const mp = nlMetricsPageNow(); return mp && NLM.title[mp] ? [NLM.title[mp][0], NLM.title[mp][1], null] : ["Metrics", "How the lines are running", null]; })(),
@@ -48103,7 +48197,7 @@ function NLTryAgain() {
    list takes its words from here; a screen not listed keeps the words its own menu gives it. */
 const SCREEN_NAMES = { dashboard: "Orders", home: "Today", daily: "Daily plan", finish: "Plan", production: "Production list",
   gluelineschedule: "Glue line schedule", batches: "Batches to bond", extrusion: "Baseline extrusion", eva: "EVA line", glueline: "Glue line",
-  bonding: "Bonding", packing: "Packing", pick: "Pick", stock: "Stock", reelrack: "Reel rack", stocktake: "Stock take", materials: "Materials", register: "Register",
+  bonding: "Bonding", packing: "Packing", pick: "Pick", stock: "Stock", reelrack: "Reel rack", cartonbays: "Carton bays", stocktake: "Stock take", materials: "Materials", register: "Register",
   ncr: "NCR log", overview: "Matrix overview", metrics: "Metrics", products: "Products", tooling: "Tooling", labels: "Labels", caselabels: "Case Labels",
   planner: "Dave's Planner", portal: "Glue line portal", efficiency: "Line efficiency", admin: "Admin", neworders: "New orders",
   customers: "Customers", messages: "Messages", completed: "Shipped orders", schedule: "Ordered by EVA size", everything: "More", learning: "Machine learning", priorities: "Priorities" };
@@ -48123,7 +48217,8 @@ const NAV = [
   { key: "packing", label: "Packing", icon: IconLink },
   { key: "pick", label: "Pick", icon: IconCheckBox },
   { key: "stock", label: "Stock", icon: IconArchive },
-  { key: "reelrack", label: "Reel rack", icon: IconArchive },   // the reel rack in gap order, who needs each reel (7 Dec 2026)
+  { key: "reelrack", label: "Reel rack", icon: IconArchive },
+  { key: "cartonbays", label: "Carton bays", icon: IconArchive },   // the box shelf bay by bay, who takes each box (7 Dec 2026)   // the reel rack in gap order, who needs each reel (7 Dec 2026)
   { key: "stocktake", label: "Stock take", icon: IconArchive },
   { key: "materials", label: "Materials", icon: IconSack },
   { key: "register", label: "Register", icon: IconAlert, badge: (data) => openIssues(data.issues).length },
@@ -48189,7 +48284,7 @@ const NAV_GROUPS = [
      always shown. Collapsing the line would hide the very thing the rail is
      for. */
   { label: "The line", section: true, prominent: true, line: true, keys: ["dashboard", "extrusion", "glueline", "bonding", "packing", "pick"] },
-  { label: null, prominent: true, keys: ["stock", "reelrack", "stocktake"] },
+  { label: null, prominent: true, keys: ["stock", "reelrack", "cartonbays", "stocktake"] },
   { label: null, keys: ["eva"] },
   { label: "Planning", section: true, prominent: true, keys: ["daily", "finish", "production", "gluelineschedule", "batches"] },
   { label: null, keys: ["materials"] },
@@ -48211,6 +48306,7 @@ const NAV_ALIASES = {
   bonding: ["time of day", "runtime", "location", "box location"],
   glueline: ["reel", "time of day", "runtime"],
   admin: ["undo", "change log", "wipe stock", "custom sizes", "add a size", "recovery"],
+  cartonbays: ["carton bays", "carton shelf", "box bays", "bays", "where is the box", "shelf by bay", "boxes by bay"],
   reelrack: ["reel rack", "rack by gap", "reels by gap", "who needs this reel", "find a reel", "spare locator", "what to run"],
   stock: ["add stock", "manual stock", "add box", "box history", "move box", "add reel", "new reel", "unlogged reel", "live stock", "reel stock"],
   boxhistory: ["find a box", "trace box", "where is this box"],
@@ -48238,7 +48334,7 @@ function opensOnMine() { try { const v = (JSON.parse(localStorage.getItem(OPENS_
 const OPENS_ON_HINT = { "dave@creasingmatrix.com": "bonding", "glue.line@creasingmatrix.com": "glueline", "clare@creasingmatrix.com": "home", "chris@creasingmatrix.com": "home" };
 /* Screens reached from inside another follow it: New / Completed / Client orders open from Orders, the EVA view from
    the Production list. */
-const SCREEN_FOLLOWS = { reelrack: "stock", neworders: "dashboard", completed: "dashboard", clientorders: "dashboard", schedule: "production", priorities: "dashboard" };
+const SCREEN_FOLLOWS = { reelrack: "stock", cartonbays: "stock", neworders: "dashboard", completed: "dashboard", clientorders: "dashboard", schedule: "production", priorities: "dashboard" };
 const SCREEN_ACCESS_GROUPS = [
   { label: "The line", keys: ["portal", "dashboard", "extrusion", "eva", "glueline", "efficiency", "bonding", "packing", "pick"] },   // portal first: a login whose list starts there opens on it
   { label: "Stock", keys: ["stock", "stocktake", "materials"] },   // the Reel rack goes with Stock (SCREEN_FOLLOWS)
@@ -51286,6 +51382,7 @@ function dataContainsId(storedData, id) {
     glueline: <GlueLineView data={data} setData={setData} phone={newLayout} />,
     batches: <BatchesAvailableView data={data} setData={setData} />,
     reelrack: <ReelRackView data={data} />,
+    cartonbays: <CartonBaysView data={data} />,
     /* "Ordered by EVA size" has one door now (review D42): Production list, opened on its EVA view */
     schedule: <ProductionListView data={data} initialMode="eva" />,
     gluelineschedule: <GlueLineScheduleView data={data} setData={setData} />,
