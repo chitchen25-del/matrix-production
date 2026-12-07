@@ -11,7 +11,7 @@ import { classifyScan, decodeFrame, decodeRuns128, decodeRuns93 } from "./mx_sca
 import { readBoxCodes, readWords } from "./mx_ocr.js";
 import { BOX_LOCATIONS, madeCorrectionMoves, MOVEMENT_KINDS, SIGNED_MOVEMENT_KINDS, boxLinesFor, boxWhereabouts, cartonForNewEntry, cartonLedger, cartonOfEntry, caseProducts, casesHoldingBox, casesWithLedgerContents, freeInCartonFor, identityGateRefusal, inLiveCases, ledgerCaseContents, moveAdjusted, moveAllocated, moveCounted, moveMade, movePlaced, moveSampled, moveScrapped, moveShipped, moveUnallocated, moveUnplaced, movementRefusal, orderBoxes, orderCaseProducts, orderHoldings, placeLabel, placeOf, placeRefusalFor, runWhereabouts, placedBoxForm, placedBoxesByCase, projectBox, reconcileLedgerToStored, repackFacts, sizeWhereabouts, syncCaseRowsToLedger, takeOffOrder, traceLot, withLedgerFigures } from "./mx_ledger.js";
 import { fullCaseNums, orderPalletPlan, caseWeightsEstimate, palletPlanByWeight, BOX_CASE_SIZES, CASES_PER_PALLET, palletPlan, casePalletShown, ONE_PALLET_MAX_BOXES, onePalletCheck, CASE_BAND_ORDER, CASE_MAX_SIZE_DEFAULT, EMPTY_ON_PURPOSE, MONTH_LETTERS, PLAN_BAND_ORDER, STANDARD_BOX_TYPES, allocateCaseDetails, allocationRefusal, amendmentsFor, applyAmendmentReduction, arrangeBoxesThenReels, arrangeCases, arrangedCasesForOrder, backfillPlannedCases, batchesAvailableRows, batchesAvailableRowsFresh, boxOutOfOrderCases, buildCombinedCases, buildPackingPlan, caseShownSize, caseTileScale, cartonFor, cartonMismatch, caseContentLines, caseFill, caseKindOf, casePalletOf, casePlanLines, casePlanned, caseRangeLabel, caseRecordFor, caseRowId, caseRunsLabel, caseSortKey, caseState, caseView, caseWeightOf, caseWeightQuery, oddCaseWeights, compareCaseSort, computeMakeLists, dateFromReelCode, dedupeCaseRows, dismissalMap, findDiscrepancies, findDiscrepanciesFresh, hasCasePlan, isCaseClosed, isReelCase, isReelFulfilled, isStrongTapeOrder, liveMapEntries, mergePlannedRows, openCasesForOrder, openIssues, openPickSheets, orderBoxTypes, orderCaseCount, orderHasStarted, orderShortfall, ordersMissingPlan, ordersNeedingSpec, packedOutsideSpecs, packingShort, parseCodeDate, patchMapsFromCaseRecords, planAmendment, planBandFor, planCutForLine, planForMove, planOrderMismatches, planOrderRefusal, planRowsForNewOrder, planSpacesFor, plannableLines, plannedCasesFor, proposeCut, readDiscrepancyDismissals, reelsPerCase, refillCases, renumberAfterRemoval, resolveCaseContents, sameContents, shortCaseSpec, sortLinesForCases, specInCarton, specOfBoxInCase, subtractConfirmed, subtractPlanned, tapeFits, tapeRefusal, twinCartonSpec, bondedTwinSpecs, upBox, planVsOrder, discrepancyTriage, discrepancyWords, reelPlanInputs, orderMakePlan, caseWorkState } from "./mx_packing.js";
-import { ackVatKey, customerHsCode, orderAddressFor, tidyAddress, newerShipmentFor, shippedDayOf, EMPTY_CASE_KG, glueSheetDoc, manifestWeights, officeSummary, money, bondingListDoc, caseLabelDoc, caseExtrasFor, caseLabelInner, caseLabelRange, caseLabelLayoutKey, CASE_LABEL_CSS, CASE_LABEL_LAYOUTS, ACK_VAT_TREATMENTS, LOGO_B64, MATRIX_EORI, MATRIX_VAT_NUMBER, PAPER_CSS, boxContentsLine, lastPriceFor, manifestReadiness, orderAckDoc, xeroInvoiceText, orderShipmentWeight, orderThreads, ordersLeftDoc, pEsc, pN2, packingListRows, paperFoot, paperHead, paperRunHead, pickSheetDoc, portalOrdersWaiting, productionSheetDoc, shippingManifestDoc, shippingManifestEmail, suggestedVatTreatment, unreadFromCustomers, customerGaps, VAT_RECORD_VALUE, VAT_WORDS, correctedManifest, caseDimsOf, manifestBoughtIn, deliveryAddressesOf, deliverToChoice } from "./mx_papers.js";
+import { ackVatKey, customerHsCode, orderAddressFor, tidyAddress, newerShipmentFor, shippedDayOf, EMPTY_CASE_KG, glueSheetDoc, manifestWeights, officeSummary, money, bondingListDoc, caseLabelDoc, caseExtrasFor, caseLabelInner, caseLabelRange, caseLabelLayoutKey, CASE_LABEL_CSS, CASE_LABEL_LAYOUTS, ACK_VAT_TREATMENTS, LOGO_B64, MATRIX_EORI, MATRIX_VAT_NUMBER, PAPER_CSS, boxContentsLine, lastPriceFor, manifestReadiness, orderAckDoc, xeroInvoiceText, orderShipmentWeight, orderThreads, ordersLeftDoc, pEsc, pN2, packingListRows, paperFoot, paperHead, paperRunHead, pickSheetDoc, portalOrdersWaiting, productionSheetDoc, shippingManifestDoc, shippingManifestEmail, suggestedVatTreatment, unreadFromCustomers, customerGaps, VAT_RECORD_VALUE, VAT_WORDS, correctedManifest, caseDimsOf, manifestBoughtIn, deliveryAddressesOf, deliverToChoice, packingSheetCuts, PACKING_SHEET_CASES, PACKING_SHEET_PRODUCTS } from "./mx_papers.js";
 import { ALL_GLUE_DIES, dpCardsState, dpClearReelEstimate, DEFAULT_SCHEDULE_SETTINGS, GLUE_DIES_10MM, GLUE_DIES_12MM, GLUE_DIES_7MM, GLUE_DIES_7MM_OS, GLUE_DIE_12_DOUBLE, GLUE_DIE_GROUPS, SMALL_KEYWORDS, ULTRA_SR_COLOURS, WORK_HOURS, addWorkHours, addWorkingDays, batchMeterageUsed, glueReelHours, planDayAmount, workDayFraction, rackReels, reelIsCleared, reelState, reelUsedByCode, scrappedReelCodes, buildDailyPlan, classifySize, dueDateLabel, dueDateRows, formatOrderBreakdown, gapFromSpec, glueDiesForSpec, glueLineSequence, glueSizeOfProduct, glueReelPool, glueUsableFrom, scheduleTweaksOf, glueChangeBetween, scheduleRulesOf, glueChangeoverStats, learnFromTweaks, glueRangeOf, LEARN_AFTER, glueReelOffAt, SAME_PVC_CHANGE_MIN, hoursOn, isDelivery, isSmallItem, boughtInToPick, boughtInShort, localDateKey, measuredRates, nextWorkMoment, nextWorkingMorning, orderDialSegments, orderFinishDates, planOrderCompare, glueListOrdersFor, packingReadyRows, packingReadyRowsStored, planDaysUntil, planDueReason, planScore, planSlips, planSnapshotRow, promiseOptions, readyToShip, schedulePrep, scheduleSettingsOf, sizeKeyOfProduct, top2PriorityOrders, top2SizeRows, unrankableOrders, workCalendar } from "./mx_planning.js";
 import { pvcCodeCheck, BONDING_BOXES_PER_DAY_MIN, DERIVED_RUN_GAP_HOURS, DERIVED_RUN_KEYS, EVA_YIELD_MIN_SAMPLE, GLUE_MEASURE_TOLERANCE_PCT, PVC_COLOUR_BY_HEIGHT, PVC_DEFAULT_COLOUR, REEL_METRES_TYPICAL, batchDeleteWarning, bondingOutputByDay, categoryLowest, categoryTotal, deriveRuntimeHours, derivedGlueRuns, evaDieForRow, evaRackRows, evaYieldByDie, extrudedReelCheck, extrudedReelsForSize, extrudedReelsForSpec, extrudedReelsMatching, extrusionScheduleRows, glueDieByLabel, glueDiesForWidthOf, glueLineScheduleRows, glueLineScheduleRowsFresh, glueRunReels, glueRunTarget, glueRunTotals, glueSizeKey, glueSpecMalformed, lastGlueBatchUsed, lastToolingUse, sizeToolingFacts, lastDirectSettingsFor, extrudedWidthCheck, catalogueBaseExtras, toolingUseHistory, glueDieUseHistory, glueDieSpells, toolingRunHistory, rowBaseOf, runSettingPairs, runLineText, learnedReelMetres, materialBatchCode, materialStockFrom, materialsGroupedByCategory, metersPerBoxWarning, minutesSinceLastReel, normalWeightFor, productPipeline, pvcCodeForSpec, pvcColourForSpec, recommendedBatch, recordMaterialMovement, reelCapacityWarning, reelDiscrepancy, reelIsIndirect, reelOverConsumption, runningReelDiscrepancy, samePin, toolingUnplaced, unknownReelWarning, withGlueRunSettings, withMaterialFigures, withPrefixFor, evaOutlook, evaDieForSpec, evaCodeFacts, EXTRUDED_REEL_SOFT_DAYS, extrudedOn } from "./mx_production.js";
 // (mx_promises.js — the retired promise readers — removed 24 Sep 2026)
@@ -32,7 +32,7 @@ import { glueRuns, reelGlueFault, GLUE_MIN_MM, GLUE_OPEN_END_M, GLUE_LINE_M, GLU
 import { pinEvidence, pinsToTry, parsePinSize } from "./mx_pins.js";
 import { learnedLineSpeed, gapMayLink, glueReelTraceKeep, gapCarryOf, gapJoinTraces, gapNextPiece, misreadStep, centringHint, reelGapWarning, gapCorrFor, gapSizePart, GAP_CORR_DAY_MAX, GAP_CORR_SIZE_AGREE, READOUT_SPAN_MS, READOUT_BIN_MS, GT_WOBBLE_FLAG, readoutTrend, readoutFigures, HAUL_MIN_LEARN_M, GAP_STEADY_MIN_N, CAM_GOOD_MM, CAM_OK_MM, camMetrics, blockCalib, blockHeights, heightOfSpec, CAP_FACTOR_REELS, CPK_WORDS, GAP_BAND_ROWS, GAP_LIMITS_DEFAULT, GAP_VERDICT_WORDS, GAP_LIGHT_WORDS, GAP_SETUP_CHECKS, gapTraceWaiting, gapWaitingFor, gapCountFactor, gapMetreCut, gapUsualReel, GAP_CUT_SLACK, gapNextTraceNo, gapPickWaiting, glueTraceChoice, glueReelWants, gapLiveFresh, gapLinkTrace, gapUnlinkTrace, glueDayTimeline, gapMoveCut, gapOffsets, nomOf, gapLightOf, gapRangeOf, gapCorrKey, gapCorrSets, lightShift, steadyRaw, gapWander, gapCheckOdd, binTrace, capability, sizeCapability, colourNameOf, haulFactor, haulMatch, rowProfile, gapCheck, gapCorrCheck, gapCorrection, gapCorrStands, gapLimitsFor, gapRecordDoc, motionGate, patchDiff, gapTraceRow, gapVerdict, guessStripColour, gapSteady, metresAlong, readBand, reelLoggedSince, sizeCheck, sizesDiffer, suggestSizes, traceEvents, traceStats, widthFrom, widthMmFor, widthValid } from "./mx_gaptrace.js";
 import { learningNow, LEARN_MIN } from "./mx_learning.js";
-import { reelSizeFill, labelSizeClash, labelCodeToBook, labelCodeOtherSize, usualBay, withTapeSuffix, dropEmptyAllocations, mergeSameOrder, trimAllocationsTo, withoutOrders, withOrderQty, allToShelf, heldDetail, heldEntryOf, heldWhy, firstRefusalLine, dedupeFixes } from "./mx_bondfix.js";
+import { reelSizeFill, labelSizeClash, labelCodeToBook, labelCodeOtherSize, usualBay, withTapeSuffix, dropEmptyAllocations, mergeSameOrder, trimAllocationsTo, withoutOrders, withOrderQty, allToShelf, heldDetail, heldEntryOf, heldWhy, firstRefusalLine, dedupeFixes, lastBondCodes, bondCodesFollow } from "./mx_bondfix.js";
 import { STOP_REASONS, isFalseStop, STOP_MIN_MS, WATCH_TICK_MS, lineStopStep, reasonOf, isChangeReason, changePlanMin, changeoverTimes, efficiencyWeek, biggestWins, scrappedReels, weekStartOf, fmtClock, fmtMin, fmtLen, stopEndMs } from "./mx_linestops.js";
 import { walkProducts, walkCards, walkCases, caseRoute, pickFacts, notThereFacts, putBackFacts, damagedFacts, notThereOpen, tickStatus, foundBoxRecord, foundBoxCartonGuess, walkProductKey, runFillsLine, bondingOfferFromWalk, shelfRemainderGoesTo } from "./mx_pickwalk.js";
 import { photoSavePlan, safeFolderName, applyOrderRenames, applyRackCheck, setExtrudedCleared, applyCaseFix, applyPhotoRearrange, photoOrderVerdict, photoCaseCheck, photoReport, photoReportSnapshot, photoReportMatches, applyPhotoMoves, photoReportHolds, photoOrderLines, recordedByCase, bondCaseFill, palletBoard, palletNextCases, undoAutoEntry, appendLog, appendPlanDifference, applyCaseAction, applyMovementToCaseRow, applyPatchMapsToCasesRaw, boxSpecOf, closeUpCaseNumbers, closeUpSummary, fillCustomerReferences, planCarry, planMissingCases, raiseIssue, reconcilePickSheet, recordMovement, recordMovements, recordPickSheet, refuseMovement, relabelCasesInLedger, resolveIssue, sameProductSpec } from "./mx_writes.js";
@@ -627,7 +627,7 @@ const SUPABASE_ANON_KEY = "sb_publishable_ZVnaPefnAgf4KfrBFkCmzw_3GfhiAnY";
    on the Admin screen so it can be read out over the phone.
    BUMP THIS on every deploy — and version.txt is generated from it by the
    build, so bumping it here is the only place it needs doing. */
-const APP_VERSION = "2026-12-04.5";
+const APP_VERSION = "2026-12-07.1";
 
 // Single place the Supabase client is built, so the version header can't be
 // applied to the sign-in path and forgotten on the auto-reconnect path.
@@ -19884,8 +19884,11 @@ const CASE_STATE_COLOURS = {
    by · Checked by — with how many of each product go in each case written in the
    cell. That is the whole sheet. No need / shelf / make, no totals, no pallet
    bands, no notes, no sign-off block: what is still to come lives on the screen.
-   Fifteen cases a sheet, each sheet carrying only the products its cases use,
-   and each sheet one page in either orientation (checked as a PDF). Product
+   Fifteen cases a sheet, each sheet carrying only the products its cases use —
+   and no more than twenty products across, so a sheet of mixed cases stops early
+   and the next one carries on (WO-0069, 7 Dec 2026: thirty-two products on one
+   sheet, the headings on top of each other) — and each sheet one page in either
+   orientation (checked as a PDF). Product
    headings are two short lines — "0.30×1.20" over "2-3pt" — never a five-line
    stack of words. */
 function packingListDoc(order, caseRows) {
@@ -19903,9 +19906,9 @@ function packingListDoc(order, caseRows) {
       for (const l of caseContentLines(c)) { const k = canon(l.label); if (!want.has(k)) want.set(k, (want.get(k) || 0) + l.qty); }
       return { caseNum: v.caseNum, want };
     }).filter(r => r.want.size > 0);
+  /* the order's own line order, when the order brings its lines with it; a sheet's other columns follow its cases (below) */
   const order_ = []; const seen = new Set();
   for (const li of (order.lines || [])) { const k = canon(shortCaseSpec(li.spec)); if (k && !seen.has(k)) { seen.add(k); order_.push(k); } }
-  for (const r of rows) for (const k of r.want.keys()) if (!seen.has(k)) { seen.add(k); order_.push(k); }
   /* A heading is stacked, one short word a line — thickness, height, points, and
      O/S if it is — so it fits a narrow column when an order has twenty products
      (SIMB, 22 Sep: "0.30×1.20 2-3pt" on one line ran into its neighbours).
@@ -19935,12 +19938,19 @@ function packingListDoc(order, caseRows) {
     const os = small.filter(t => VAR.test(t)).map(t => t.toUpperCase()), other = small.filter(t => !VAR.test(t));
     return `${top}${big.map(t => `<span class="a">${esc(t)}</span>`).join("")}${other.map(t => `<span class="b">${esc(t)}</span>`).join("")}${os.map(t => `<span class="b os">${esc(t)}</span>`).join("")}`;
   };
-  const PER = 15;
+  const PER = PACKING_SHEET_CASES;
   /* cases packed outside the app aren't on the grid, and the sheet says so (silent-gaps audit item 23) */
   const outside = [...(caseRows || [])].filter(c => c && c.packedOutside).sort((a, b) => a.caseNum - b.caseNum);
-  const chunks = []; for (let i = 0; i < rows.length; i += PER) chunks.push(rows.slice(i, i + PER));
+  /* …and never more products across a sheet than the headings can be read at (WO-0069, 7 Dec 2026): packingSheetCuts */
+  const chunks = packingSheetCuts(rows, PER, PACKING_SHEET_PRODUCTS);
   const sheets = chunks.map((chunk, idx) => {
-    const specs = order_.filter(k => chunk.some(r => r.want.has(k)));
+    /* A SHEET'S COLUMNS RUN IN THE ORDER ITS OWN CASES USE THEM (7 Dec 2026), so each case's figures sit side by side and
+       step across the sheet. They ran in the order the WHOLE order's cases used them: on a sheet of mixed cases a size
+       first packed thirty cases earlier sat at the far left, away from the rest of its case (WO-0069 case 33: 10 and 5 in
+       the first two columns, the other 5 eleven columns away). The first sheets, all full cases, come out as they did. */
+    const used = []; for (const r of chunk) for (const k of r.want.keys()) if (!used.includes(k)) used.push(k);
+    const lined = order_.filter(k => used.includes(k));
+    const specs = [...lined, ...used.filter(k => !lined.includes(k))];
     const showRange = new Set(specs.map(k => split(k).range.toLowerCase())).size > 1;
     const w = (100 - 7 - 5 - 7 - 7) / Math.max(1, specs.length);
     const body = chunk.map((r, i) => `<tr${i % 5 === 4 ? ' class="five"' : ""}><td class="wt"></td><td class="cn">${esc(r.caseNum)}</td>${
@@ -35268,26 +35278,22 @@ function BondingEntrySteps({ form, setForm, availableBatches = [], allBondingRun
   const mpb = Number(form.metersPerBox) || 0;
 
   // --- defaults the app can supply ------------------------------------
-  // Previous run's EVA and tape, once, into an empty form.
+  // The last entry's EVA and tape codes.
   /* THE LAST ENTRY MADE, NOT THE LATEST DATE (admin, 3 Dec 2026: "keep the last entries on tape and EVA codes for
      bonding"). This took the run with the latest DATE — and a run typed in on 16 Sep with the date 25 Dec 2026 (no codes)
      sat at the top of that list, so the codes came back blank. It's now the run entered most recently that has a code,
      never one dated in the future. Both codes always carry, even after "EVA ran out" (admin, 3 Dec 15:41: "allow those codes to
      stay as entries") — type over them when the reel changes. */
-  const lastRun = useMemo(() => { const today = todayISO();
-    const enteredAt = (r) => Date.parse(r.createdAt || "") || timestampFromUid(r.id) || Date.parse(`${r.date || ""}T${r.timeOfDay || "00:00"}`) || 0;
-    return [...(allBondingRuns || [])].filter(r => !r.deleted && !r.packingOnly && String(r.date || "") <= today
-        && (String(r.evaCode || "").trim() || String(r.tapeCode || "").trim()))
-      .sort((a, b) => enteredAt(b) - enteredAt(a))[0] || null; }, [allBondingRuns]);
+  /* ALWAYS THE LAST ENTRY'S CODES (admin, 7 Dec 2026: "always make it the last Eva and tape code on bonding … Dave started
+     up pc and it's got a random old code on there"). They used to go only into an EMPTY box, so a PC that opened on what it
+     knew before the morning's sync — or on a form kept from the last time it was used — showed that old code and kept it
+     when the newer entries arrived. Each box now FOLLOWS the last entry made that has that code, from any device, until
+     someone types a different one for the entry in hand (lastBondCodes / bondCodesFollow, mx_bondfix). While the date is
+     set by hand (another day's boxes put on late) the boxes are left alone; back on today, they follow again. */
+  const lastCodes = useMemo(() => lastBondCodes(allBondingRuns, todayISO()), [allBondingRuns]);
   useEffect(() => {
-    if (!lastRun) return;
-    setForm(f => {
-      const n = { ...f };
-      if (!String(f.evaCode || "").trim() && lastRun.evaCode) n.evaCode = lastRun.evaCode;
-      if (!String(f.tapeCode || "").trim() && lastRun.tapeCode) n.tapeCode = lastRun.tapeCode;
-      return n;
-    });
-  }, [lastRun && lastRun.id]);
+    if (bondCodesFollow(form, lastCodes) !== form) setForm(f => bondCodesFollow(f, lastCodes));
+  }, [lastCodes.eva, lastCodes.tape, form.evaCodeFrom === undefined, form.tapeCodeFrom === undefined, !!form.dateSetByHand]);
   // Metres per box from the spec and its pt, whenever either changes — a new size always takes the catalogue's figure;
   // a new pt on the same size only replaces a figure nobody typed (third review item 32)
   const specRef = useRef(spec), specPtRef = useRef(specPt);
@@ -36922,12 +36928,17 @@ function BondingLineView({ data, setData, jumpToPacking }) {
       detail: heldDetail(f, `Stopped by: ${why}`) }));
     logBondEvent("bonding_fix", `Left for the office: ${why}`);
     setAddError(""); setAddFixes([]); setPendingAdd(null); setHeldFromId(null);
-    setForm(x => ({ ...blank, date: x.dateSetByHand ? x.date : todayISO(), dateSetByHand: !!x.dateSetByHand, timeOfDay: nowHHMM(), evaCode: x.evaCode || "", tapeCode: x.tapeCode || "" }));
+    /* the codes typed for the entry left behind are what is on the line — they stay for the next one, still marked as typed
+       (a held entry's own codes, opened and left again, don't: the next entry follows the last one made) — 7 Dec 2026 */
+    const keepFrom = (v) => (v === false ? undefined : v);
+    setForm(x => ({ ...blank, date: x.dateSetByHand ? x.date : todayISO(), dateSetByHand: !!x.dateSetByHand, timeOfDay: nowHHMM(), evaCode: x.evaCode || "", tapeCode: x.tapeCode || "",
+      evaCodeFrom: keepFrom(x.evaCodeFrom), tapeCodeFrom: keepFrom(x.tapeCodeFrom) }));
     try { if (typeof window !== "undefined") setTimeout(() => window.alert("Left for the office. Keep those boxes together on the side — the office will log them."), 0); } catch (e) { /* tests */ }
   };
   const heldEntries = (data.issues || []).filter(i => i && !i.deleted && !i.resolvedAt && i.kind === "held_bonding" && heldEntryOf(i));
   const openHeld = (iss) => { const f = heldEntryOf(iss); if (!f) return;
-    setForm(x => ({ ...blank, ...f, date: f.date || todayISO(), timeOfDay: f.timeOfDay || nowHHMM() }));
+    /* its EVA and tape codes are that entry's own — they don't follow today's last entry (7 Dec 2026) */
+    setForm(x => ({ ...blank, ...f, evaCodeFrom: false, tapeCodeFrom: false, date: f.date || todayISO(), timeOfDay: f.timeOfDay || nowHHMM() }));
     setHeldFromId(iss.id); setAddError(""); setAddFixes([]); setAddOpen(true); };
   /* PLAN AN ORDER'S CASES FROM HERE (17 Oct 2026). "Press Plan packing on that order, then log this entry again" sent
      Dave off the tab. Only for an order with no cases at all (a live order should always have its plan — creed rule 2 —
