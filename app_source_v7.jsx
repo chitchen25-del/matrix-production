@@ -15,7 +15,7 @@ import { ackVatKey, customerHsCode, orderAddressFor, tidyAddress, newerShipmentF
 import { ALL_GLUE_DIES, dpCardsState, dpClearReelEstimate, DEFAULT_SCHEDULE_SETTINGS, GLUE_DIES_10MM, GLUE_DIES_12MM, GLUE_DIES_7MM, GLUE_DIES_7MM_OS, GLUE_DIE_12_DOUBLE, GLUE_DIE_GROUPS, SMALL_KEYWORDS, ULTRA_SR_COLOURS, WORK_HOURS, addWorkHours, addWorkingDays, batchMeterageUsed, glueReelHours, planDayAmount, workDayFraction, rackReels, reelIsCleared, reelState, reelUsedByCode, scrappedReelCodes, buildDailyPlan, classifySize, dueDateLabel, dueDateRows, formatOrderBreakdown, gapFromSpec, glueDiesForSpec, glueLineSequence, glueSizeOfProduct, glueReelPool, glueUsableFrom, scheduleTweaksOf, glueChangeBetween, scheduleRulesOf, glueChangeoverStats, learnFromTweaks, glueRangeOf, LEARN_AFTER, glueReelOffAt, SAME_PVC_CHANGE_MIN, hoursOn, isDelivery, isSmallItem, boughtInToPick, boughtInShort, localDateKey, measuredRates, nextWorkMoment, nextWorkingMorning, orderDialSegments, orderFinishDates, planOrderCompare, glueListOrdersFor, packingReadyRows, packingReadyRowsStored, planDaysUntil, planDueReason, planScore, planSlips, planSnapshotRow, promiseOptions, readyToShip, schedulePrep, scheduleSettingsOf, sizeKeyOfProduct, top2PriorityOrders, top2SizeRows, unrankableOrders, workCalendar , reelBaseLabel, reelRackByGap } from "./mx_planning.js";
 import { pvcCodeCheck, BONDING_BOXES_PER_DAY_MIN, DERIVED_RUN_GAP_HOURS, DERIVED_RUN_KEYS, EVA_YIELD_MIN_SAMPLE, GLUE_MEASURE_TOLERANCE_PCT, PVC_COLOUR_BY_HEIGHT, PVC_DEFAULT_COLOUR, REEL_METRES_TYPICAL, batchDeleteWarning, bondingOutputByDay, categoryLowest, categoryTotal, deriveRuntimeHours, derivedGlueRuns, evaDieForRow, evaRackRows, evaYieldByDie, extrudedReelCheck, extrudedReelsForSize, extrudedReelsForSpec, extrudedReelsMatching, extrusionScheduleRows, glueDieByLabel, glueDiesForWidthOf, glueLineScheduleRows, glueLineScheduleRowsFresh, glueRunReels, glueRunTarget, glueRunTotals, glueSizeKey, glueSpecMalformed, lastGlueBatchUsed, lastToolingUse, sizeToolingFacts, lastDirectSettingsFor, extrudedWidthCheck, catalogueBaseExtras, toolingUseHistory, glueDieUseHistory, glueDieSpells, toolingRunHistory, rowBaseOf, runSettingPairs, runLineText, learnedReelMetres, materialBatchCode, materialStockFrom, materialsGroupedByCategory, metersPerBoxWarning, minutesSinceLastReel, normalWeightFor, productPipeline, pvcCodeForSpec, pvcColourForSpec, recommendedBatch, recordMaterialMovement, reelCapacityWarning, reelDiscrepancy, reelIsIndirect, reelOverConsumption, runningReelDiscrepancy, samePin, toolingUnplaced, unknownReelWarning, withGlueRunSettings, withMaterialFigures, withPrefixFor, evaOutlook, evaDieForSpec, evaCodeFacts, EXTRUDED_REEL_SOFT_DAYS, extrudedOn } from "./mx_production.js";
 // (mx_promises.js — the retired promise readers — removed 24 Sep 2026)
-import { bondedAsBoxes, reelAsBoxes, CARTON_MEMO, CORRECTED_OUT, CORRECTED_RUNS, DEFAULT_BOX_TYPE, GLUE_REEL_FROM_RUN_KEYS, GLUE_RUN_SETTING_KEYS, INDIRECT_HISTORY_SAMPLE, KEN_BOX_TYPE, MEMO_STATS, MEMO_STORE, METERS_PER_BOX_DEFAULT, NO_PROMISES, SPEC_REF_CACHE, batchesAvailableRowsStored, bondingOffer, boxTypeNameOf, kPinEquivalent, boxedStockAvailable, boxedStockAvailableFresh, boxedStockAvailableStored, cartonStockFor, cartonStockForFresh, doubleGapOf, evaDiesForGap, extractMeterageSuffix, formById, formIdFor, fullerSpec, glueLineScheduleRowsStored, glueRunOf, glueSettingsFor, groupAssignedRunsByLineItem, isExceed, isKenPin, isMini, isOffCentre, isReelSpec, ledgerCorrectedRuns, ledgerCorrectedRunsFresh, ledgerView, localISO, looseSpecMatch, memoCall, memoDeepFreeze, memoGlobals, memoSameArg, mergeSplitRuns, normalizeSpec, orderBoxTypeFor, orderLineItems, orderMadeQty, orderOutstanding, orderPctComplete, orderPctCompleteStored, orderProgress, orderStageNow, stageNow, dueStateOf, dueCounts, isLiveOrder, isLiveWork, isWebsiteRequest, isProvisional, lineNeeds, reelPoolsOf, reelYieldStats, reelBoxesHonest, orderPickable, orderPickablePercent, orderPickablePercentStored, orderTotalItems, orderTotalValue, otherStockBalance, otherStockUsed, pickableNow, pickableNowFresh, predictRunDestinations, productKey, productParts, productRowKey, sameProductParts, productionOutstandingRows, productionOutstandingRowsFresh, productionOutstandingRowsStored, ptOf, rangeBoxFor, refsEquivalent, resolveProduct, runCustomer, runMatchesLine, runsForOrder, runsIndirect, runsIndirectByRule, sameSizeSpec, shelfBoxFitsBoxType, specCandidateIndex, specDimensions, specIsReel, specMeterage, specRef, sizeSortPair, daysFromTodayISO, metresPerBoxFor, metresPerBoxFrom, stockFormMatchesLine, todayISO, whatsLeftRows , glueLineNeedRowsAll, resolveOrderLine, planReels, uncheckedShelfStock, tapeLast , reelServesSpec } from "./mx_stock.js";
+import { REEL_READY_TOMORROW, iomTodayISO, reelGluedToday, bondedAsBoxes, reelAsBoxes, CARTON_MEMO, CORRECTED_OUT, CORRECTED_RUNS, DEFAULT_BOX_TYPE, GLUE_REEL_FROM_RUN_KEYS, GLUE_RUN_SETTING_KEYS, INDIRECT_HISTORY_SAMPLE, KEN_BOX_TYPE, MEMO_STATS, MEMO_STORE, METERS_PER_BOX_DEFAULT, NO_PROMISES, SPEC_REF_CACHE, batchesAvailableRowsStored, bondingOffer, boxTypeNameOf, kPinEquivalent, boxedStockAvailable, boxedStockAvailableFresh, boxedStockAvailableStored, cartonStockFor, cartonStockForFresh, doubleGapOf, evaDiesForGap, extractMeterageSuffix, formById, formIdFor, fullerSpec, glueLineScheduleRowsStored, glueRunOf, glueSettingsFor, groupAssignedRunsByLineItem, isExceed, isKenPin, isMini, isOffCentre, isReelSpec, ledgerCorrectedRuns, ledgerCorrectedRunsFresh, ledgerView, localISO, looseSpecMatch, memoCall, memoDeepFreeze, memoGlobals, memoSameArg, mergeSplitRuns, normalizeSpec, orderBoxTypeFor, orderLineItems, orderMadeQty, orderOutstanding, orderPctComplete, orderPctCompleteStored, orderProgress, orderStageNow, stageNow, dueStateOf, dueCounts, isLiveOrder, isLiveWork, isWebsiteRequest, isProvisional, lineNeeds, reelPoolsOf, reelYieldStats, reelBoxesHonest, orderPickable, orderPickablePercent, orderPickablePercentStored, orderTotalItems, orderTotalValue, otherStockBalance, otherStockUsed, pickableNow, pickableNowFresh, predictRunDestinations, productKey, productParts, productRowKey, sameProductParts, productionOutstandingRows, productionOutstandingRowsFresh, productionOutstandingRowsStored, ptOf, rangeBoxFor, refsEquivalent, resolveProduct, runCustomer, runMatchesLine, runsForOrder, runsIndirect, runsIndirectByRule, sameSizeSpec, shelfBoxFitsBoxType, specCandidateIndex, specDimensions, specIsReel, specMeterage, specRef, sizeSortPair, daysFromTodayISO, metresPerBoxFor, metresPerBoxFrom, stockFormMatchesLine, todayISO, whatsLeftRows , glueLineNeedRowsAll, resolveOrderLine, planReels, uncheckedShelfStock, tapeLast , reelServesSpec } from "./mx_stock.js";
 import { autoReloadDue, quietUpdateDue, mergeParked, parkUnsentRows, restoreParked } from "./mx_sync.js";
 import { DEFAULT_DATA, DEFAULT_PRODUCTION_RATES, lineRate, DEFAULT_TOOLING, TOOLING_LISTS, DEFAULT_WORK_CENTRES, DERIVED_BONDING_FIELDS, FOSSIL_ORDER_FIELDS, FOSSIL_RUN_FIELDS, IDB_STORE, KEN_TOOLING, LOCAL_KEEP_DAYS, MISSING_COLUMN_RE, NOT_NULL_BOOLEAN_COLUMNS, SYNC_TABLES, TOMBSTONED_TABLES, advancePrevForTables, appVersionRank, clearPendingColumns, rebasePendingColumns, cloudFieldsDiffer, lostOwedColumns, revivedOverTombstones, computeDeletedIdsByTable, countPendingChanges, dataToTables, dedupeProductForms, idbGet, idbPut, isNetworkFailure, isUpdateRequiredFailure, isFloorRefusal, floorRefusalWords, localBlobSizeKB, localOnly, mergeById, normalizeTooling, notePendingColumns, owedBase, owedCols, parseStored, patchRowsHealing, retireFossils, rowPatch, sameRowContent, seedData, stampRowsChanged, stampUpdatedAt, storableData, syncCamelToSnake, syncExtrusionFromRows, syncExtrusionToRows, syncSnakeToCamel, syncToCamelRow, syncToSnakeRow, syncToolingFromRows, syncToolingToRows, tablesToData, upsertHealingMissingColumns } from "./mx_sync.js";
 import { asAt, boxCodeFootprint, correctBoxCode, truthChecks } from "./mx_admin.js";
@@ -627,7 +627,7 @@ const SUPABASE_ANON_KEY = "sb_publishable_ZVnaPefnAgf4KfrBFkCmzw_3GfhiAnY";
    on the Admin screen so it can be read out over the phone.
    BUMP THIS on every deploy — and version.txt is generated from it by the
    build, so bumping it here is the only place it needs doing. */
-const APP_VERSION = "2026-12-07.6";
+const APP_VERSION = "2026-12-07.7";
 
 // Single place the Supabase client is built, so the version header can't be
 // applied to the sign-in path and forgotten on the auto-reconnect path.
@@ -17269,7 +17269,8 @@ function PipelineLine({ p }) {
       <span style={st}>needed <b className="font-mono">{p.needed}</b></span>{arrow}
       <span style={st}>shelf covers <b className="font-mono">{p.covered}</b></span>{arrow}
       <span style={st}>to bond <b className="font-mono">{p.toMake}</b></span>
-      {p.reelMetres != null && <>{arrow}<span style={st}>reel on rack <b className="font-mono">{Math.round(p.reelMetres)} m</b></span>{arrow}
+      {p.reelMetres != null && <>{arrow}<span style={st}>reel on rack <b className="font-mono">{Math.round(p.reelMetres)} m</b></span>
+        {p.todayMetres > 0 && <span data-pipe-today={Math.round(p.todayMetres)} style={{ ...st, background: "#FFF6E5", borderColor: "#E8C77A", color: "#8A4B00" }}>{REEL_READY_TOMORROW} <b className="font-mono">{Math.round(p.todayMetres)} m</b></span>}{arrow}
         <span style={{ ...st, borderColor: p.toGlueMetres > 0 ? ORANGE : BORDER }}>to glue <b className="font-mono">{Math.round(p.toGlueMetres || 0)} m</b></span></>}
       <span style={{ marginLeft: 4 }}>
         {p.ready > 0 && pipeChip(`${p.ready} ready`, "#2E7D52", "#E6F4EC")}
@@ -17316,7 +17317,7 @@ function ProductPanel({ p }) {
       <div data-shelf-fits style={{ fontSize: 12, fontWeight: 700, color: NAVY, margin: "10px 0 4px" }}>On the shelf in {wanted.join(" or ")} cartons — oldest first</div>
       {fit.length ? (<table style={{ width: "100%", borderCollapse: "collapse" }}><tbody>{head}{boxRows(fit, 12)}</tbody></table>)
         : <div style={{ fontSize: 12.5, color: INK_MUTED }}>None on the shelf in {wanted.join(" or ")} cartons.</div>}
-      {p.reelMetres != null && <div style={{ fontSize: 12.5, color: INK_MUTED, marginTop: 8 }}>Reels on the reel rack: {p.reelCount || 0} · {Math.round(p.reelMetres)} m · still to glue {Math.round(p.toGlueMetres || 0)} m</div>}
+      {p.reelMetres != null && <div style={{ fontSize: 12.5, color: INK_MUTED, marginTop: 8 }}>Reels on the reel rack: {p.reelCount || 0} · {Math.round(p.reelMetres)} m ready{p.todayMetres > 0 ? ` · ${Math.round(p.todayMetres)} m glued today, ready tomorrow` : ""} · still to glue {Math.round(p.toGlueMetres || 0)} m</div>}
     </div>
   );
 }
@@ -17397,11 +17398,14 @@ function ProductionListView({ data, initialCategory, autoPrint, onConsumeJump, i
     return (spec) => {
       const mine = reels.filter(g => reelServesSpec(g, spec));   // the product's own key, base and all (7 Dec 2026)
       const left = (g) => { const x = rack.byCode.get(String(g.batchNumber)); return x && x.st.usable ? x.st.left : 0; };   // reelState (third review item 31)
-      const ready = mine.filter(g => g.checked === "Yes").reduce((t, g) => t + left(g), 0);
-      const unchecked = mine.filter(g => g.checked !== "Yes").reduce((t, g) => t + left(g), 0);
+      /* a reel glued today is not ready, checked or not (reelGluedToday — the one same-day rule, 7 Dec 2026) */
+      const now = mine.filter(g => !reelGluedToday(g)), held = mine.filter(g => reelGluedToday(g));
+      const ready = now.filter(g => g.checked === "Yes").reduce((t, g) => t + left(g), 0);
+      const unchecked = now.filter(g => g.checked !== "Yes").reduce((t, g) => t + left(g), 0);
+      const today = held.reduce((t, g) => t + left(g), 0);
       const running = mine.some(g => g.startedAt && !g.endedAt);
-      const named = mine.filter(g => left(g) > 0).map(g => `${g.batchNumber} (${g.productSize}${reelBaseLabel(g.productSize) ? ", " + reelBaseLabel(g.productSize) : ""}) ${Math.round(left(g))} m`);
-      return { ready, unchecked, running, reels: mine.filter(g => left(g) > 0).length, named };
+      const named = now.filter(g => left(g) > 0).map(g => `${g.batchNumber} (${g.productSize}${reelBaseLabel(g.productSize) ? ", " + reelBaseLabel(g.productSize) : ""}) ${Math.round(left(g))} m`);
+      return { ready, unchecked, today, todayReels: held.filter(g => left(g) > 0).map(g => g.batchNumber), running, reels: now.filter(g => left(g) > 0).length, named };
     };
   }, [data.glueLineBatches, data.glueRuns, data.bondingRuns, data.ncrs]);
   const [cat, setCat] = useState(initialCategory || "7mm");
@@ -17818,6 +17822,12 @@ function ProductionListView({ data, initialCategory, autoPrint, onConsumeJump, i
                               <span title={`${Math.round(s.unchecked)} m glued but not checked — check it on the glue line to bond from it`}
                                 style={{ marginLeft: 8, fontSize: 11, fontWeight: 700, color: AMBER, whiteSpace: "nowrap" }}>
                                 ● needs checking
+                              </span>
+                            );
+                            if (s.today > 0) return (
+                              <span data-reel-tomorrow={s.todayReels.join(" | ")} title={`${Math.round(s.today)} m on ${s.todayReels.join(", ")} — glued today, so it can be bonded from tomorrow`}
+                                style={{ marginLeft: 8, fontSize: 11, fontWeight: 700, color: AMBER, whiteSpace: "nowrap" }}>
+                                ● {REEL_READY_TOMORROW}
                               </span>
                             );
                             if (s.running) return (
@@ -19338,15 +19348,18 @@ function GlueLineScheduleView({ data, setData }) {
    isn't plain 10mm). A reel somebody needs says how many boxes under it; the rest are faded. Tap one: who needs it.
    The answer is reelRackByGap (mx_planning): the reel rack's one list, and the Production list's own needs. */
 function ReelRackHex({ r, on, onTap }) {
-  const lit = r.boxes > 0;
-  return (<button type="button" data-reel-rack-reel={r.code} data-reel-needed={lit ? r.boxes : 0} aria-pressed={on} aria-label={`${r.size} ${r.code}${lit ? `, ${r.boxes} boxes needed` : ""}`} onClick={onTap}
-    style={{ padding: "2px 0", border: 0, background: "none", cursor: "pointer", display: "flex", flexDirection: "column", alignItems: "center", width: 64, borderRadius: 10, outline: on ? "2.5px solid #1B2B6B" : "none", outlineOffset: 1 }}>
-    <svg viewBox="0 0 60 66" width="56" height="62" style={{ display: "block", opacity: lit ? 1 : 0.38 }} aria-hidden="true">
-      <polygon points="30,2 57,17 57,49 30,64 3,49 3,17" fill={r.hex} stroke="#1b1b1d" strokeOpacity="0.35" strokeWidth="1.5" />
+  /* glued today: on the reel rack, but it can't be used today (reelGluedToday, 7 Dec 2026) — shown, not selectable */
+  const held = !!r.gluedToday, lit = r.boxes > 0 && !held;
+  return (<button type="button" data-reel-rack-reel={r.code} data-reel-needed={lit ? r.boxes : 0} data-reel-today={held ? "1" : undefined} disabled={held} aria-pressed={on}
+    aria-label={`${r.size} ${r.code}${held ? `, ${REEL_READY_TOMORROW.toLowerCase()}` : lit ? `, ${r.boxes} boxes needed` : ""}`} title={held ? REEL_READY_TOMORROW : undefined} onClick={held ? undefined : onTap}
+    style={{ padding: "2px 0", border: 0, background: "none", cursor: held ? "not-allowed" : "pointer", display: "flex", flexDirection: "column", alignItems: "center", width: 64, borderRadius: 10, outline: on ? "2.5px solid #1B2B6B" : "none", outlineOffset: 1 }}>
+    <svg viewBox="0 0 60 66" width="56" height="62" style={{ display: "block", opacity: lit ? 1 : held ? 0.3 : 0.38 }} aria-hidden="true">
+      <polygon points="30,2 57,17 57,49 30,64 3,49 3,17" fill={r.hex} stroke="#1b1b1d" strokeOpacity={held ? 0.8 : 0.35} strokeWidth="1.5" strokeDasharray={held ? "4 3" : undefined} />
       <text x="30" y={r.tag ? 33 : 39} textAnchor="middle" fontSize="15" fontWeight="700" fill={r.ink}>{r.h != null ? r.h.toFixed(2) : "?"}</text>
       {r.tag && <text x="30" y="49" textAnchor="middle" fontSize="11" fontWeight="700" fill={r.ink}>{r.tag}</text>}
     </svg>
-    {lit ? <span style={{ marginTop: 3, background: "#27500A", color: "#fff", borderRadius: 5, padding: "1px 6px", fontSize: 11.5, fontWeight: 600, whiteSpace: "nowrap" }}>{r.boxes} box{r.boxes === 1 ? "" : "es"}</span>
+    {held ? <span style={{ marginTop: 3, fontSize: 11, fontWeight: 600, color: "#8A4B00", whiteSpace: "nowrap" }}>ready tomorrow</span>
+      : lit ? <span style={{ marginTop: 3, background: "#27500A", color: "#fff", borderRadius: 5, padding: "1px 6px", fontSize: 11.5, fontWeight: 600, whiteSpace: "nowrap" }}>{r.boxes} box{r.boxes === 1 ? "" : "es"}</span>
       : <span style={{ marginTop: 3, fontSize: 11, color: INK_MUTED, whiteSpace: "nowrap" }}>{r.metres} m</span>}
   </button>);
 }
@@ -19395,7 +19408,7 @@ function ReelRackView({ data }) {
     <SectionHeader title={screenName("reelrack", "Reel rack")} subtitle={`${rack.reels} reels · ${rack.needed} wanted by an order · in gap order · tap a reel to see who needs it`} />
     <div style={{ display: "flex", flexWrap: "wrap", gap: "6px 16px", alignItems: "center", fontSize: 13, color: INK_MUTED, marginBottom: 10 }}>
       <span><span style={{ background: "#27500A", color: "#fff", borderRadius: 5, padding: "1px 6px", fontWeight: 600 }}>40 boxes</span> needed by an order</span>
-      <span>faded = nobody needs it right now</span></div>
+      <span>faded = nobody needs it right now</span>{rack.today > 0 && <span data-reel-rack-today={rack.today}>dashed = {REEL_READY_TOMORROW.toLowerCase()} ({rack.today})</span>}</div>
     {wide ? <div style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr) 330px", gap: 16, alignItems: "start" }}>
       {shelvesEl}<div style={{ ...panel, position: "sticky", top: 12 }}><ReelRackInfo r={chosen} /></div></div>
       : <>{shelvesEl}<div style={{ height: chosen ? 260 : 0 }} />
@@ -35654,8 +35667,8 @@ function BondingEntrySteps({ form, setForm, availableBatches = [], allBondingRun
                     if (sized && onFile.cleared === "Yes") return (<div data-reel-why="cleared" style={{ fontSize: 14, fontWeight: 500 }}>
                       {code} ({onFile.productSize}) is marked <b>cleared</b> — finished. If it's still on the reel rack:
                       <div style={{ marginTop: 8 }}><Button variant="accent" onClick={() => { onReelFix && onReelFix(code, "unclear"); }}>It's still on the reel rack — bring it back</Button></div></div>);
-                    if (sized && String(onFile.date || "") === todayISO()) return (<div data-reel-why="today" style={{ fontSize: 14, fontWeight: 500 }}>
-                      {code} was glued today — it bonds from tomorrow.</div>);
+                    if (sized && reelGluedToday(onFile)) return (<div data-reel-why="today" style={{ fontSize: 14, fontWeight: 500 }}>
+                      {code} ({onFile.productSize}): {REEL_READY_TOMORROW.toLowerCase()} — it can't be bonded today.</div>);
                     if (sized && used >= (Number(onFile.meterage) || 0)) return (<div data-reel-why="used" style={{ fontSize: 14, fontWeight: 500 }}>
                       {code} ({onFile.productSize}) has {Number(onFile.meterage) || 0} m on record and {used} m already bonded off it — nothing left, as far as the system knows. If it's longer than that, give its real metres:
                       <ReelMetresFix code={code} min={used} onSave={(m) => onReelFix && onReelFix(code, "metres", m)} /></div>);
@@ -36695,7 +36708,7 @@ function BondingLineView({ data, setData, jumpToPacking }) {
       if (!avail) {
         d.notice = { ok: false, title: `Reel ${reel.batchNumber} can't be bonded`,
           body: reel.cleared === "Yes" ? "It's marked cleared. If it's still on the reel rack, type its code in Log a new box — you can bring it back there."
-            : String(reel.date || "") === todayISO() ? "It was glued today — it bonds tomorrow." : "Nothing left on it — every metre is bonded. If it's longer than its record, type its code in Log a new box to give its real metres." };
+            : reelGluedToday(reel) ? `${REEL_READY_TOMORROW} — it can't be bonded today.` : "Nothing left on it — every metre is bonded. If it's longer than its record, type its code in Log a new box to give its real metres." };
         return;
       }
       const m = String(avail.productSize || "").match(/^(PX Plus|PX|Smart Formes|Phoenix XL|Speedy Crease|Ken|Ultra SR)\s+(.*)$/i);
@@ -37145,6 +37158,12 @@ function BondingLineView({ data, setData, jumpToPacking }) {
         }
         return `Batch ${batchCode} is marked Reel Cleared — no longer available to bond from.`
           + (original ? ` This row was on ${(original.baselineBatchCode || "no reel")}; put it back to keep editing.` : "");
+      }
+      /* A REEL GLUED TODAY CAN'T BE BONDED TODAY (7 Dec 2026) — the backstop for a code typed in the full form or an edit; the
+         one rule (reelGluedToday), no override. A row already on the reel is left alone. */
+      if (matchingBatch && !reelUnchanged && reelGluedToday(matchingBatch)) {
+        if (!original) offer({ label: "Wrong reel — pick it again", run: answer("pick the reel again", x => ({ ...x, baselineBatchCode: "" }), false) });
+        return `Reel ${batchCode} (${matchingBatch.productSize || "no size"}): ${REEL_READY_TOMORROW.toLowerCase()}. It can't be bonded today.`;
       }
     }
     const boxCode = (f.boxNumber || "").trim();
@@ -45182,12 +45201,18 @@ function DavesPlanner({ data, setData: setData0, go }) {
     let ready = null; try { ready = bondCal ? glueUsableFrom(end, bondCal) : glueUsableFrom(end); } catch (e) { ready = null; }
     return { i: g.i, at: g.at, end, ready, readyKey: ready ? dpDayKey(new Date(ready)) : null }; };
   const cardLeftOf = (b) => { const cs = cardState.get(b.id); if (cs && cs.done) return 0; return cs && isFinite(cs.left) ? Math.max(0, cs.left) : (Number(b.label) || 0); };
-  const rackShare = new Map(), lineShare = new Map();
+  /* A REEL GLUED TODAY CAN'T COVER TODAY'S CARDS (7 Dec 2026 — reelGluedToday, the one rule): a card on today (or before)
+     takes only the boxes on reels glued before today; a card from tomorrow takes those, then the ones glued today. */
+  const rackShare = new Map(), lineShare = new Map(), iomToday = iomTodayISO();
   for (const b of [...bonds.slice().sort((a, c) => String(a.day).slice(0, 10).localeCompare(String(c.day).slice(0, 10)) || (Number(a.pos) || 0) - (Number(c.pos) || 0)), ...tray]) {
     const oId = b.orderIds && b.orderIds[0]; const l = lineOf(oId, b.size); if (!l) continue; const key = `${oId}|${dpKey(l.spec)}`;
-    if (!lineShare.has(key)) lineShare.set(key, { planned: 0, rackFree: Math.min(Number(l.bond) || 0, Number(l.make) || 0) });
-    const sh = lineShare.get(key); const left = cardLeftOf(b); const r = Math.min(left, sh.rackFree); sh.rackFree -= r; sh.planned += left;
-    rackShare.set(b.id, { r, g: left - r }); }
+    if (!lineShare.has(key)) { const all = Math.min(Number(l.bond) || 0, Number(l.make) || 0), now = Math.min(all, Math.max(0, (Number(l.bond) || 0) - (Number(l.bondLater) || 0)));
+      lineShare.set(key, { planned: 0, rackFree: all, nowFree: now, laterFree: all - now }); }
+    const sh = lineShare.get(key); const left = cardLeftOf(b);
+    const onToday = !!b.day && String(b.day).slice(0, 10) <= iomToday;
+    const rNow = Math.min(left, sh.nowFree), rLater = onToday ? 0 : Math.min(left - rNow, sh.laterFree);
+    sh.nowFree -= rNow; sh.laterFree -= rLater; const r = rNow + rLater; sh.rackFree -= r; sh.planned += left;
+    rackShare.set(b.id, { r, g: left - r, tomorrow: onToday ? Math.min(left - r, Math.max(0, sh.laterFree)) : 0 }); }
   /* what's left to put on a day: the reel rack's boxes first, then the ones still to glue */
   const offerOf = (orderId, l) => { const sh = lineShare.get(`${orderId}|${dpKey(l.spec)}`) || { planned: 0, rackFree: Math.min(Number(l.bond) || 0, Number(l.make) || 0) };
     const unplanned = Math.max(0, (Number(l.make) || 0) - sh.planned);
@@ -45332,6 +45357,10 @@ function DavesPlanner({ data, setData: setData0, go }) {
         if (l.noLengthN > 0 && l.noLengthN >= l.make) return { t: "cant", text: "CAN'T PLAN — REEL LENGTH NOT IN THE CATALOGUE", c: "#B42318", bg: "#FDECEA" };
         if (l.handN > 0 && l.handN >= l.make) return { t: "hand", text: "MADE ON THE BONDING LINE — NO GLUE REEL NEEDED", c: "#1E4FA0", bg: "#EAF1FC" };
         const lb = Math.min(Number(l.bond) || 0, l.make); const sh = b ? rackShare.get(b.id) : lb > 0 && lb < l.make ? { r: lb, g: l.make - lb } : null;
+        /* a card on today whose reel was glued today (7 Dec 2026): said plainly, not hidden */
+        if (sh && sh.tomorrow > 0) { const more = sh.g - sh.tomorrow;
+          return { t: "tomorrow", r: sh.r, g: sh.g, c: "#B45309", bg: "#FDF3E3",
+            text: `${sh.r > 0 ? `≈ ${sh.r} ON THE REEL RACK · ${sh.tomorrow} ` : ""}${REEL_READY_TOMORROW.toUpperCase()}${more > 0 ? ` · ${more} TO GLUE` : ""}` }; }
         if (sh && sh.r > 0 && sh.g > 0) { const gi = glueInfo(spec); const late = !!(gi && gi.readyKey && k && gi.readyKey > k);
           return { t: late ? "splitlate" : "split", r: sh.r, g: sh.g, c: "#B45309", bg: "#FDF3E3",
             text: late ? `≈ ${sh.r} ON THE REEL RACK · ${sh.g} TO GLUE · PLAN SAYS READY ${dayShort(gi.ready).toUpperCase()}` : `≈ ${sh.r} ON THE REEL RACK · ${sh.g} TO GLUE${gi && gi.ready ? ` · READY ${dayShort(gi.ready).toUpperCase()}` : ""}` }; }
@@ -45709,7 +45738,7 @@ function nlLineFigures(data, o, plan) {
     const shelf = Math.min(Math.max(0, ordered - packed), shelfItems.reduce((t, x) => t + (Number(x.covered) || 0), 0));
     /* the shelf's boxes that still want checking are said apart (audit item 19) — "on the shelf" isn't counted as sure */
     const checkN = Math.min(shelf, forLine(plan.checkItems, l).reduce((t, x) => t + (Number(x.covered) || 0), 0));
-    const bond = bondItems.reduce((t, x) => t + (Number(x.needed) || 0), 0), glue = glueItems.reduce((t, x) => t + (Number(x.boxesNeeded) || 0), 0), other = otherItems.reduce((t, x) => t + (Number(x.needed) || 0), 0);
+    const bond = bondItems.reduce((t, x) => t + (Number(x.needed) || 0), 0), bondLater = forLine(plan.tomorrowItems || [], l).reduce((t, x) => t + (Number(x.needed) || 0), 0), glue = glueItems.reduce((t, x) => t + (Number(x.boxesNeeded) || 0), 0), other = otherItems.reduce((t, x) => t + (Number(x.needed) || 0), 0);
     const make = Math.min(Math.max(0, ordered - packed - shelf), bond + glue + other);
     const left = Math.max(0, ordered - packed - shelf - make);   // nothing the planner could place yet (a size it doesn't know, say)
     const why = [];
@@ -45732,7 +45761,7 @@ function nlLineFigures(data, o, plan) {
     const noFormN = glueItems.filter(x => x.noForm).reduce((t, x) => t + (Number(x.boxesNeeded) || 0), 0);
     const guessMpb = ([...glueItems, ...bondItems].find(x => x.mpbGuessed) || {}).mpb || null;
     if (guessN) why.push(`${guessN} worked out at ${guessMpb ? `${guessMpb} m` : "the house rule's metres"} a box — the catalogue doesn't have this size's metres a box, so its metres are ≈`);
-    return { id: l.id, spec, ref: l.customerRef || "", amendment: l.amendmentLabel || null, sample: l.sample === true, delivery, tapeOrShim, ordered, packed, inCase: tapeOrShim && Number(l.packedCase) > 0 ? Number(l.packedCase) : null, sepPacked: !!(tapeOrShim && l.packedOutside && !(Number(l.packedCase) > 0)), shelf, checkN, make: make + left, bond, glue: glue + other + left, why, picks, bondReels: bondItems.flatMap(x => x.reels.map(r => r.batchNumber)),
+    return { id: l.id, spec, ref: l.customerRef || "", amendment: l.amendmentLabel || null, sample: l.sample === true, delivery, tapeOrShim, ordered, packed, inCase: tapeOrShim && Number(l.packedCase) > 0 ? Number(l.packedCase) : null, sepPacked: !!(tapeOrShim && l.packedOutside && !(Number(l.packedCase) > 0)), shelf, checkN, make: make + left, bond, bondLater, glue: glue + other + left, why, picks, bondReels: bondItems.flatMap(x => x.reels.map(r => r.batchNumber)),
       shareN: Math.min(glue, sharedItems.reduce((t, x) => t + (Number(x.needed) || 0), 0)), shareReels: [...new Set(sharedItems.flatMap(x => x.reels.map(r => r.batchNumber)))],
       sharePool: sharedItems.length ? { boxes: sharedItems[0].poolBoxes, need: sharedItems[0].poolNeed, others: sharedItems[0].others } : null, glueM: glueItems.reduce((t, x) => t + (Number(x.metersNeeded) || 0), 0),
       cantPlace: left + noFormN, noLengthN, guessN, guessMpb, handN: other, packedUnknown };
