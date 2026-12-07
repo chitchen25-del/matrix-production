@@ -627,7 +627,7 @@ const SUPABASE_ANON_KEY = "sb_publishable_ZVnaPefnAgf4KfrBFkCmzw_3GfhiAnY";
    on the Admin screen so it can be read out over the phone.
    BUMP THIS on every deploy — and version.txt is generated from it by the
    build, so bumping it here is the only place it needs doing. */
-const APP_VERSION = "2026-12-07.8";
+const APP_VERSION = "2026-12-07.9";
 
 // Single place the Supabase client is built, so the version header can't be
 // applied to the sign-in path and forgotten on the auto-reconnect path.
@@ -19416,27 +19416,34 @@ function ReelRackView({ data }) {
           <ReelRackInfo r={chosen} onClose={() => setSel(null)} /></div>}</>}
   </div>);
 }
-/* THE CARTON BAYS (admin, 7 Dec 2026: "Mock up a carton shelf like that in bays … think aesthetically pleasing and redesign …
-   That's more like it, put it under reel rack on system"). The mock he picked (v3): each bay a white card where it sits on the
-   racking (A at the top, column 1 on the left, a thin orange beam under it); each box code a tile in its product colour with
-   its height, gap and boxes; the boxes an order takes from it under it, the rest muted; dashed amber = not checked yet;
-   "Wanted only" hides what no order needs. Tap a tile: who takes it. The figures are cartonBaysOf (mx_planning). */
-const CB_RACKS = [["A to E", "ABCDE"], ["F to J", "FGHIJ"], ["K to O", "KLMNO"], ["P to T", "PQRST"], ["U to Z", "UVWXYZ"]];
-function CartonTile({ x, on, onTap }) {
-  const lit = x.wanted > 0, pale = x.ink !== "#fff";
-  return (<button type="button" data-carton={x.code} data-carton-wanted={x.wanted} aria-pressed={on} aria-label={`${x.spec}, ${x.n} boxes${lit ? `, ${x.wanted} wanted` : ""}`} onClick={onTap}
-    style={{ border: 0, background: "none", padding: 0, cursor: "pointer", display: "flex", flexDirection: "column", alignItems: "center", gap: 4, width: 70, borderRadius: 10 }}>
-    <span style={{ position: "relative", width: 70, height: 56, borderRadius: 9, display: "flex", flexDirection: "column", justifyContent: "center", padding: "0 6px 0 8px", textAlign: "left", boxSizing: "border-box",
-      background: x.hex, color: x.ink, boxShadow: "inset 0 -6px 0 rgba(0,0,0,.10)", border: pale && /^#F[0-9A-F]F/i.test(x.hex) ? "1px solid #d6d6d0" : 0,
-      filter: lit ? "none" : "saturate(.35)", opacity: lit ? 1 : 0.45, outline: on ? "2.5px solid #1b1b1d" : !x.checked ? "2px dashed #C77A00" : "none", outlineOffset: 2 }}>
-      <span style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 4 }}>
-        <span style={{ fontSize: 15, fontWeight: 700, lineHeight: 1 }}>{x.face[0]}</span>
-        <span data-carton-n style={{ minWidth: 18, height: 16, borderRadius: 8, background: "rgba(255,255,255,.92)", color: "#1b1b1d", fontSize: 10, fontWeight: 700, display: "inline-flex", alignItems: "center", justifyContent: "center", padding: "0 4px" }}>{x.n}</span></span>
-      {x.face[1] && <span style={{ fontSize: 11.5, fontWeight: 600, opacity: 0.92, marginTop: 3, whiteSpace: "nowrap" }}>{x.face[1]}</span>}
-      {x.face[2] && <span style={{ alignSelf: "flex-start", marginTop: 3, fontSize: 8.5, fontWeight: 700, borderRadius: 4, padding: "0 3px", background: "rgba(0,0,0,.18)", whiteSpace: "nowrap" }}>{x.face[2]}</span>}
+/* THE CARTON BAYS (admin, 7 Dec 2026: "Mock up a carton shelf like that in bays … put it under reel rack on system", then from
+   his shelf photos: "Redo them and make them more true to life" → "Love the carton bays"). Each bay is its shelf: the dark
+   inside of the racking, the chipboard deck, the orange beam with its metal bay plate. Each box code is a stack of its
+   cartons end-on — navy Matrix boxes (or the plain white carton), each with the white end label as printed (cartonEndLabel:
+   "PX PLUS 0.4 x 1.5mm 2-3" · "G63014GDB  Centre  24m" · barcode · "PX0.4x1.5mm"), up to six drawn, the count in the corner.
+   A green ticket on the beam = the boxes an order takes from that code; the rest a little faded; a yellow note = not checked
+   yet. "Wanted only" hides what no order needs. Tap a stack: who takes it. The figures are cartonBaysOf (mx_planning). */
+const CB_STACK_W = 124;
+function CartonEnd({ l }) {
+  return (<span style={{ display: "block", width: CB_STACK_W - 2, height: 38, position: "relative", background: l.white ? "#f3f2ee" : "#1e3a96", border: `1px solid ${l.white ? "#b9b7b0" : "#102669"}`, borderBottom: 0, boxShadow: "inset 0 1px 0 rgba(255,255,255,.12)", boxSizing: "border-box" }}>
+    <span style={{ position: "absolute", left: 5, top: 3, width: 104, height: 31, background: "#fdfdfb", borderRadius: 1, color: "#111", fontFamily: "'Times New Roman',Times,serif", textAlign: "center", lineHeight: 1.02, paddingTop: 1, boxShadow: "0 0 0 .5px rgba(0,0,0,.25)", overflow: "hidden" }}>
+      <span style={{ display: "block", fontSize: 7.2, fontWeight: 700, whiteSpace: "nowrap" }}>{l.line1}</span>
+      <span style={{ display: "block", fontSize: 6.6, whiteSpace: "pre" }}>{l.line2}</span>
+      <span style={{ display: "block", height: 6, width: 70, margin: "1px auto 0", background: "repeating-linear-gradient(90deg,#111 0 1px,transparent 1px 2px,#111 2px 4px,transparent 4px 5px,#111 5px 6px,transparent 6px 8px)" }} />
+      <span style={{ display: "block", fontFamily: "Arial,sans-serif", fontSize: 4.6, marginTop: 1 }}>{l.short}</span>
     </span>
-    {lit ? <span style={{ fontSize: 10.5, fontWeight: 600, color: "#fff", background: "#2F6B12", borderRadius: 6, padding: "1px 6px", whiteSpace: "nowrap" }}>{x.wanted} wanted</span>
-      : <span style={{ fontSize: 10.5, color: INK_MUTED, whiteSpace: "nowrap" }}>{x.checked ? "in stock" : "not checked"}</span>}
+    {!l.white && <span style={{ position: "absolute", right: 2, top: 5, width: 9, height: 28, background: "linear-gradient(90deg,#c9312a 0 3px,#fff 3px 6px,#c9312a 6px 9px)", opacity: 0.85 }} />}
+  </span>);
+}
+function CartonTile({ x, on, onTap }) {
+  const lit = x.wanted > 0, k = Math.max(1, Math.min(x.n, 6));
+  return (<button type="button" data-carton={x.code} data-carton-wanted={x.wanted} aria-pressed={on} aria-label={`${x.spec}, ${x.code}, ${x.n} boxes${lit ? `, ${x.wanted} wanted` : ""}${x.checked ? "" : ", not checked yet"}`} onClick={onTap}
+    style={{ border: 0, background: "none", padding: 0, cursor: "pointer", flex: `0 0 ${CB_STACK_W}px`, borderRadius: 4, position: "relative", outline: on ? "2.5px solid #fff" : "none", outlineOffset: 3 }}>
+    <span style={{ display: "block", position: "relative", opacity: lit ? 1 : 0.55 }}>
+      {!x.checked && <span data-carton-note style={{ position: "absolute", top: -7, left: -4, width: 30, height: 16, background: "#f5e27a", transform: "rotate(-8deg)", boxShadow: "0 1px 2px rgba(0,0,0,.3)", zIndex: 2 }} />}
+      {Array.from({ length: k }, (_, i) => <CartonEnd key={i} l={x.label} />)}
+    </span>
+    <span data-carton-n style={{ position: "absolute", top: -9, right: -5, background: "#111", color: "#fff", fontSize: 11, fontWeight: 700, borderRadius: 9, padding: "1px 6px", zIndex: 3 }}>{x.n}</span>
   </button>);
 }
 function CartonInfo({ x, onClose }) {
@@ -19469,29 +19476,30 @@ function CartonBaysView({ data }) {
   const card = { background: "#fff", border: `1px solid ${BORDER}`, borderRadius: 14 };
   const stat = (v, l) => <div style={{ ...card, flex: "1 1 110px", padding: "10px 12px" }}><b style={{ display: "block", fontSize: 22, fontWeight: 700, color: NAVY_DEEP }}>{Number(v).toLocaleString("en-GB")}</b><span style={{ fontSize: 12, color: INK_MUTED }}>{l}</span></div>;
   const tap = (x) => setSel(sel === x.code ? null : x.code);
-  const racks = CB_RACKS.map(([title, letters]) => {
-    const bays = cb.bays.filter(b => letters.includes(b.level)); if (!bays.length) return null;
-    const cols = [...new Set(bays.map(b => b.col))].sort((a, b) => a - b), levels = [...letters].filter(L => bays.some(b => b.level === L));
-    return (<div key={title}>
-      <div style={{ fontSize: 11, letterSpacing: 1.2, textTransform: "uppercase", color: INK_MUTED, margin: "6px 2px 8px", fontWeight: 700 }}>Bays {title}</div>
-      <div style={{ display: "grid", gap: 10, marginBottom: 18, gridTemplateColumns: narrow ? "1fr" : cols.map(() => "minmax(0,1fr)").join(" ") }}>
-        {levels.flatMap(L => cols.map(c => {
-          const b = bays.find(x => x.level === L && x.col === c);
-          if (!b) return narrow ? null : <div key={`${L}${c}`} style={{ border: `1px dashed ${BORDER}`, borderRadius: 14, display: "flex", alignItems: "center", justifyContent: "center", minHeight: 60, fontSize: 12, color: INK_MUTED }}>{L}{c} · nothing recorded</div>;
-          const list = only ? b.codes.filter(x => x.wanted > 0) : b.codes;
-          return (<div key={b.bay} data-carton-bay={b.bay} style={{ ...card, padding: "10px 10px 0", display: "flex", flexDirection: "column", minWidth: 0, overflow: "hidden" }}>
-            <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 10 }}>
-              <span style={{ background: "#1b1b1d", color: "#fff", fontWeight: 700, fontSize: 14, borderRadius: 7, padding: "3px 8px" }}>{b.bay}</span>
-              <span style={{ fontSize: 12, color: INK_MUTED }}>{b.codes.length} code{b.codes.length === 1 ? "" : "s"} · {b.boxes} boxes</span></div>
-            <div style={{ display: "flex", flexWrap: "wrap", gap: "10px 8px", alignContent: "flex-start", flex: 1, paddingBottom: 10 }}>
-              {list.length ? list.map(x => <CartonTile key={x.code} x={x} on={sel === x.code} onTap={() => tap(x)} />) : <span style={{ fontSize: 12, color: INK_MUTED, padding: "4px 0 6px" }}>Nothing here an order wants.</span>}</div>
-            <div style={{ height: 4, margin: "0 -10px", background: "linear-gradient(90deg,#EE7A1E,#F39A4D)" }} />
-          </div>);
-        }))}
-      </div></div>);
+  const racks = cb.bays.map(b => {
+    const list = only ? b.codes.filter(x => x.wanted > 0) : b.codes;
+    if (only && !list.length) return null;
+    const lane = { display: "flex", gap: 6, padding: "0 10px", minWidth: "100%", width: "max-content", boxSizing: "border-box" };
+    return (<div key={b.bay} data-carton-bay={b.bay} style={{ marginBottom: 18, overflowX: "auto", overflowY: "hidden", borderRadius: 6 }}>
+      <div style={{ ...lane, background: "linear-gradient(#2b2f36,#1d2026)", paddingTop: 14, alignItems: "flex-end", minHeight: 58 }}>
+        {list.map(x => <CartonTile key={x.code} x={x} on={sel === x.code} onTap={() => tap(x)} />)}
+      </div>
+      <div style={{ minWidth: "100%", width: lane.width, height: 9, background: "linear-gradient(#cdb48c,#b89a6c)", borderTop: "1px solid #e2cfa8", ...{ width: `${Math.max(1, list.length) * (CB_STACK_W + 6) + 14}px` } }} />
+      <div style={{ minWidth: "100%", width: `${Math.max(1, list.length) * (CB_STACK_W + 6) + 14}px`, height: 34, background: "linear-gradient(#f39a3a,#e2741a 45%,#c85f0a)", position: "relative", boxShadow: "inset 0 -3px 0 rgba(0,0,0,.18)" }}>
+        <span style={{ position: "sticky", left: 14, top: 0, display: "inline-flex", gap: 10, alignItems: "center", marginTop: 6, marginLeft: 14 }}>
+          <span style={{ background: "linear-gradient(#f2f3f5,#c9cdd3 50%,#aeb3ba 52%,#dfe2e6)", border: "1px solid #8d9299", borderRadius: 3, padding: "1px 10px", fontWeight: 700, fontSize: 14, color: "#1b1b1d", letterSpacing: 0.5 }}>{b.bay}</span>
+          <span style={{ fontSize: 12, color: "#fff", opacity: 0.95 }}>{b.codes.length} code{b.codes.length === 1 ? "" : "s"} · {b.boxes} boxes</span></span>
+      </div>
+      <div style={{ ...lane, paddingTop: 4, paddingBottom: 2 }}>
+        {list.map(x => <span key={x.code} style={{ flex: `0 0 ${CB_STACK_W}px`, textAlign: "center" }}>{x.wanted > 0
+          ? <span data-carton-ticket={x.code} style={{ display: "inline-block", background: "#2F6B12", color: "#fff", fontSize: 11, fontWeight: 600, borderRadius: 3, padding: "1px 6px" }}>{x.wanted} wanted</span>
+          : <span style={{ fontSize: 10.5, color: INK_MUTED }}>{x.checked ? "" : "not checked"}</span>}</span>)}
+      </div>
+    </div>);
   });
-  const shelves = (<div data-carton-bays>
+  const shelves = (<div data-carton-bays style={{ minWidth: 0 }}>
     {racks}
+    {only && !racks.some(Boolean) && <div style={{ fontSize: 13, color: INK_MUTED, padding: 8 }}>No order takes from anything in the bays right now.</div>}
     {cb.noBay.length > 0 && <div data-carton-nobay={cb.noBay.length} style={{ fontSize: 12.5, color: INK_MUTED, margin: "-6px 2px 4px" }}>{cb.noBay.length} more code{cb.noBay.length === 1 ? " is" : "s are"} on the shelf with no bay recorded — Stock take puts them in their bay.</div>}
   </div>);
   return (<div data-carton-bays-view>
