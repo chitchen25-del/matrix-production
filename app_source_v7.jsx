@@ -627,7 +627,7 @@ const SUPABASE_ANON_KEY = "sb_publishable_ZVnaPefnAgf4KfrBFkCmzw_3GfhiAnY";
    on the Admin screen so it can be read out over the phone.
    BUMP THIS on every deploy — and version.txt is generated from it by the
    build, so bumping it here is the only place it needs doing. */
-const APP_VERSION = "2026-12-08.2";
+const APP_VERSION = "2026-12-08.3";
 
 // Single place the Supabase client is built, so the version header can't be
 // applied to the sign-in path and forgotten on the auto-reconnect path.
@@ -45860,8 +45860,15 @@ function DavesPlanner({ data, setData: setData0, go }) {
    The order within a height is the order's own. */
 const NL_HEIGHTS = ["7mm", "10mm", "12mm"];
 function nlHeightOf(l) { const k = classifySize(l && l.spec); return NL_HEIGHTS.includes(k) ? k : "other"; }
+/* IN SIZE ORDER (admin, 8 Dec 2026, AmeriKen's 26 lines: "Why isn't this in size order any more?" — within each base the lines
+   came in the order the order was typed). Under each base: range, then height, then gap, boxes before reels; a line whose size
+   can't be read keeps its place after the rest. */
+function nlSizeOrder(spec) { const t = String(spec || ""); const m = t.match(/(\d+(?:\.\d+)?)\s*x\s*(\d+(?:\.\d+)?)\s*mm/i);
+  const range = (t.split(/\s\d/)[0] || "").trim().toLowerCase();
+  return m ? { ok: 1, range, h: Number(m[1]), g: Number(m[2]), reel: /\breel\b/i.test(t) ? 1 : 0 } : { ok: 0, range, h: 0, g: 0, reel: 0 }; }
 function nlByHeight(ls) { const r = (k) => { const i = NL_HEIGHTS.indexOf(k); return i < 0 ? 9 : i; };
-  return (ls || []).map((l, i) => ({ l, i, k: nlHeightOf(l) })).sort((a, b) => r(a.k) - r(b.k) || a.i - b.i).map(x => x.l); }
+  return (ls || []).map((l, i) => ({ l, i, k: nlHeightOf(l), z: nlSizeOrder(l && l.spec) })).sort((a, b) => r(a.k) - r(b.k)
+    || b.z.ok - a.z.ok || a.z.range.localeCompare(b.z.range) || a.z.h - b.z.h || a.z.g - b.z.g || a.z.reel - b.z.reel || a.i - b.i).map(x => x.l); }
 function nlHeightHead(arr, i, desk = false) {
   const k = nlHeightOf(arr[i]); if (i > 0 && nlHeightOf(arr[i - 1]) === k) return null;
   const ls = arr.filter(l => nlHeightOf(l) === k), ord = ls.reduce((t, l) => t + (Number(l.ordered) || 0), 0), left = ls.reduce((t, l) => t + Math.max(0, (Number(l.ordered) || 0) - (Number(l.packed) || 0)), 0);
