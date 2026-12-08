@@ -627,7 +627,7 @@ const SUPABASE_ANON_KEY = "sb_publishable_ZVnaPefnAgf4KfrBFkCmzw_3GfhiAnY";
    on the Admin screen so it can be read out over the phone.
    BUMP THIS on every deploy — and version.txt is generated from it by the
    build, so bumping it here is the only place it needs doing. */
-const APP_VERSION = "2026-12-08.1";
+const APP_VERSION = "2026-12-08.2";
 
 // Single place the Supabase client is built, so the version header can't be
 // applied to the sign-in path and forgotten on the auto-reconnect path.
@@ -35406,7 +35406,10 @@ const bondWho = (a) => { const t = String(a || "").split("@")[0].trim(); if (!t 
    I haven't made those boxes yet, though I'm being told to put them into cases … make it so that the moment he books any boxes it's
    explicitly clear what's going on"). A plain line first — you've made N on this run; where they go; what the order still needs
    AFTER them, and that those aren't made yet — and every card speaks of "the boxes you've just made", never "these". */
-function BondCaseCards({ data, orderId, room, qty, code = "", needed = null }) {
+/* REELS ARE CALLED REELS (admin, 8 Dec 2026 — Dave booking 7 reels of MITEX's 0.60 x 3.50 was told "You've just made 7 boxes":
+   "it's so confusing"). unit is the run's Made as — every line names what was actually made. */
+function BondCaseCards({ data, orderId, room, qty, code = "", needed = null, unit = "box" }) {
+  const isReel = unit === "reel", uOne = isReel ? "reel" : "box", uMany = isReel ? "reels" : "boxes";
   let cards = [];
   try { cards = bondCaseFill(data, orderId, room, qty); } catch (e) { cards = []; }
   if (!cards.length) return null;
@@ -35415,14 +35418,14 @@ function BondCaseCards({ data, orderId, room, qty, code = "", needed = null }) {
   const where = cards.map(c => `${c.put} in case ${c.caseNum}`).join(", then ");
   return (<div data-bond-cases={orderId} style={{ marginTop: 8, display: "flex", flexDirection: "column", gap: 8, maxWidth: 660 }}>
     <div data-bond-cases-say style={{ fontSize: 15.5, lineHeight: 1.45, background: "#F6F8F1", border: `1.5px solid ${GREEN}`, borderRadius: 8, padding: "9px 12px" }}>
-      <div><b>You've just made {made} box{made === 1 ? "" : "es"}{codeW} for this order.</b> They go: <b>{where}</b>.</div>
+      <div><b>You've just made {made} {made === 1 ? uOne : uMany}{codeW} for this order.</b> They go: <b>{where}</b>.</div>
       {after != null && <div data-bond-cases-after style={{ marginTop: 2, color: after > 0 ? INK : GREEN, fontWeight: after > 0 ? 400 : 700 }}>
         {after > 0 ? <>After these, the order still needs <b>{after} more</b> of this size — <b>not made yet</b>, they come off a later run.</> : "That's everything this order needs of this size."}</div>}
     </div>
     {cards.map((c, i) => { const k = BOND_CASE_LOOK[c.state] || BOND_CASE_LOOK.new; const pctIn = c.size ? Math.min(100, c.inNow / c.size * 100) : 0, pctNow = c.size ? Math.min(100 - pctIn, c.put / c.size * 100) : 0;
       const full = c.after >= c.size;
       const step = many ? (i === 0 ? "FIRST" : i === cards.length - 1 ? "THEN" : "NEXT") : null;
-      const bx = (n) => `${n} box${n === 1 ? "" : "es"}`;
+      const bx = (n) => `${n} ${n === 1 ? uOne : uMany}`;
       return (<div key={c.caseNum} data-bond-case={c.caseNum} data-bond-case-state={c.state}
         style={{ display: "grid", gridTemplateColumns: "64px minmax(0, 1fr) 56px", gap: 12, alignItems: "center", border: `${k.solid ? 2 : 1.5}px solid ${k.edge}`, background: k.fill, borderRadius: 8, padding: "10px 12px" }}>
         <div>{step && <div data-bond-case-step style={{ fontSize: 11, fontWeight: 800, color: k.solid ? k.edge : NAVY, letterSpacing: ".06em", marginBottom: 2 }}>{step}</div>}
@@ -35432,15 +35435,15 @@ function BondCaseCards({ data, orderId, room, qty, code = "", needed = null }) {
           {c.state === "part" && <div data-bond-case-words style={{ fontSize: 15, lineHeight: 1.4, marginTop: 5 }}>
             <div><b>Find case {c.caseNum}</b> — it's already part-packed with <b>{bx(c.inNow)}</b> from before:</div>
             {c.codes.map((x, j) => <div key={j} style={{ fontSize: 14, color: INK, paddingLeft: 10 }}>• {x.qty} × <span className="font-mono">{x.box}</span>{x.reel ? <> from reel <span className="font-mono">{x.reel}</span></> : null}{x.at ? ` — put in by ${bondWho(x.by)} ${bondWhen(x.at)}` : ""}</div>)}
-            <div style={{ marginTop: 3 }}><b>Put {c.put} of the boxes you've just made on top.</b> {full ? `Case ${c.caseNum} is then full (${c.size}) — tape it up.` : `Case ${c.caseNum} then has ${c.after} of ${c.size} — leave it open.`}</div>
+            <div style={{ marginTop: 3 }}><b>Put {c.put} of the {uMany} you've just made on top.</b> {full ? `Case ${c.caseNum} is then full (${c.size}) — tape it up.` : `Case ${c.caseNum} then has ${c.after} of ${c.size} — leave it open.`}</div>
             <div style={{ fontSize: 13, color: "#9A3412", marginTop: 3 }}>Case {c.caseNum} not there, or empty? Stop — don't start a new case. Tell admin.</div></div>}
           {c.state === "short" && <div data-bond-case-words style={{ fontSize: 15, lineHeight: 1.4, marginTop: 5 }}>
             <div><b>Get a new empty case — this is case {c.caseNum}.</b></div>
-            <div><b>Put {i ? "the other" : ""} {c.put} of the boxes you've just made in it.</b></div>
+            <div><b>Put {i ? "the other" : ""} {c.put} of the {uMany} you've just made in it.</b></div>
             <div>It needs <b>{c.toCome} more</b> to be full — those aren't made yet. Leave it open, don't tape it up.</div></div>}
           {c.state === "new" && <div data-bond-case-words style={{ fontSize: 15, lineHeight: 1.4, marginTop: 5 }}>
             <div><b>Get a new empty case — this is case {c.caseNum}.</b></div>
-            <div><b>Put {i ? "the other" : ""} {c.put} of the boxes you've just made in it.</b> {full ? `It's then full (${c.size}) — tape it up.` : `It then has ${c.after} of ${c.size}.`}</div></div>}
+            <div><b>Put {i ? "the other" : ""} {c.put} of the {uMany} you've just made in it.</b> {full ? `It's then full (${c.size}) — tape it up.` : `It then has ${c.after} of ${c.size}.`}</div></div>}
           <div style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 6 }}>
             <div style={{ flex: 1, height: 8, background: "#EEE", borderRadius: 4, overflow: "hidden", display: "flex" }}><div style={{ width: `${pctIn}%`, background: LIGHTGREY }} /><div style={{ width: `${pctNow}%`, background: k.bar }} /></div>
             <span data-bond-case-sum style={{ fontSize: 12.5, color: INK_MUTED, whiteSpace: "nowrap" }}>{c.inNow ? `${c.inNow} in + ` : ""}{c.put} now = {c.after}{full ? " · full" : ` of ${c.size}`}</span>
@@ -35999,7 +36002,7 @@ function BondingEntrySteps({ form, setForm, availableBatches = [], allBondingRun
                     )}
                     {r.extra && <span style={{ fontSize: 12.5, color: RED }}>doesn't need this size</span>}
                   </div>
-                  {Number(r.qty) > 0 && (r.room || []).length > 0 && <BondCaseCards data={data} orderId={r.orderId} room={r.room} qty={r.qty} code={String(form.boxNumber || suggestedBox || "").trim().toUpperCase()} needed={r.toMake > 0 ? r.toMake : r.needs > 0 ? r.needs : null} />}
+                  {Number(r.qty) > 0 && (r.room || []).length > 0 && <BondCaseCards data={data} orderId={r.orderId} room={r.room} qty={r.qty} code={String(form.boxNumber || suggestedBox || "").trim().toUpperCase()} needed={r.toMake > 0 ? r.toMake : r.needs > 0 ? r.needs : null} unit={form.packageType === "Reel" ? "reel" : "box"} />}
                 </div>
                 <input type="number" inputMode="numeric" value={r.qty || ""} onChange={e => setAlloc(r.orderId, e.target.value)} disabled={closed}
                   className="font-mono" style={{ width: 76, minHeight: 44, fontSize: 20, fontWeight: 600, textAlign: "center", border: `1px solid ${r.strong ? RED : "#CFCFCA"}`, borderRadius: 4, background: closed ? "#F2F2EE" : "#fff" }} />
