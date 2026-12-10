@@ -627,7 +627,7 @@ const SUPABASE_ANON_KEY = "sb_publishable_ZVnaPefnAgf4KfrBFkCmzw_3GfhiAnY";
    on the Admin screen so it can be read out over the phone.
    BUMP THIS on every deploy — and version.txt is generated from it by the
    build, so bumping it here is the only place it needs doing. */
-const APP_VERSION = "2026-12-09.1";
+const APP_VERSION = "2026-12-10.1";
 
 // Single place the Supabase client is built, so the version header can't be
 // applied to the sign-in path and forgotten on the auto-reconnect path.
@@ -4106,8 +4106,9 @@ function CasePhotoResult({ report, caseNum, ph, data, order, setData, onOpen }) 
   const st = PR_STATE[c.state] || PR_STATE.nophoto;
   const mine = photoIssuesForShow(report).filter(it => it.cases.includes(Number(caseNum)));
   const ck = c.check;
-  const head = c.state === "right" ? "Photo and weight agree" : c.state === "nophoto" ? "No photo of this case yet" : c.state === "reading" ? "Reading the labels…" : c.state === "unread" ? "Photo not read yet" : c.state === "weight" ? "Photo right — the weight needs you" : c.state === "retake" ? "Retake the photo" : `${mine.length || 1} thing${mine.length === 1 ? "" : "s"} to fix`;
-  const sub = c.state === "right" ? (ck && ck.state === "hidden" ? `${ck.seen} of ${ck.held} labels read — the weight says the rest are there` : `${c.held} labels read — right for the order, the same as the system`)
+  /* a reel case is weighed, not photographed (10 Dec 2026: it read "Photo right — the weight needs you" with no photo at all) */
+  const head = c.weighOnly ? (c.state === "right" ? "Reel case — weighed, no photo needed" : "Reel case — weigh it, no photo needed") : c.state === "right" ? "Photo and weight agree" : c.state === "nophoto" ? "No photo of this case yet" : c.state === "reading" ? "Reading the labels…" : c.state === "unread" ? "Photo not read yet" : c.state === "weight" ? "Photo right — the weight needs you" : c.state === "retake" ? "Retake the photo" : `${mine.length || 1} thing${mine.length === 1 ? "" : "s"} to fix`;
+  const sub = c.weighOnly ? "The system's count stands — the weight is the check." : c.state === "right" ? (ck && ck.state === "hidden" ? `${ck.seen} of ${ck.held} labels read — the weight says the rest are there` : `${c.held} labels read — right for the order, the same as the system`)
     : c.state === "retake" ? c.whyText : c.state === "nophoto" ? "Photograph it with Photo & weigh, or here." : null;
   return (<div data-case-photo-result={c.state} className="no-print" style={{ margin: "0 16px 12px", padding: 12, borderRadius: 16, background: st.bg, border: `1px solid ${st.border}`, display: "flex", flexDirection: "column", gap: 10, fontFamily: NLT.FONT }}>
     <div style={{ display: "flex", gap: 12, alignItems: "center" }}>
@@ -4118,7 +4119,7 @@ function CasePhotoResult({ report, caseNum, ph, data, order, setData, onOpen }) 
       <div style={{ display: "flex", flexDirection: "column", gap: 3, minWidth: 0 }}>
         <span style={{ fontSize: 15.5, fontWeight: 700, color: st.ink }}>{c.state === "right" ? "✓ " : ""}{head}</span>
         {sub && <span style={{ fontSize: 14, lineHeight: 1.35, color: NL.INK }}>{sub}</span>}
-        <span style={{ fontSize: 12.5, color: NL.SUB }}>{c.photo && c.photo.takenAt ? `Photo & weigh · ${new Date(c.photo.takenAt).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}` : "No photo"}{c.kg ? ` · ${Number(c.kg).toFixed(2)} kg${c.weightOk ? " ✓" : ""}` : ""}</span>
+        <span style={{ fontSize: 12.5, color: NL.SUB }}>{c.photo && c.photo.takenAt ? `Photo & weigh · ${new Date(c.photo.takenAt).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}` : c.weighOnly ? "Weighed only" : "No photo"}{c.kg ? ` · ${Number(c.kg).toFixed(2)} kg${c.weightOk ? " ✓" : ""}` : ""}</span>
       </div>
     </div>
     {msg && <span role="status" style={{ fontSize: 14, fontWeight: 600, color: msg.bad ? NL.RED : NL.OK }}>{msg.bad ? "" : "✓ "}{msg.t}</span>}
@@ -21816,13 +21817,16 @@ function CaseGrid({ palletStored = null, cases, caseWeights, setCaseWeights, wei
            count and bar; Check order under them is the photo report (the separate Photo report card is gone: "two buttons in
            quick succession sending me to do similar things"). At the top, before the key and the filters. */
         const withBoxes = orderedCases.filter(c => (c.contributions || []).some(r => Number(r.qty) > 0) || (editOrder && editData && (editData.lineItems || []).some(l => l && !l.deleted && l.orderId === editOrder.id && Number(l.packedCase) === Number(c.caseNum))));   // + a case of bought-in items (27 Nov 2026)
+        /* A REEL CASE NEEDS NO PHOTO (admin, 10 Dec 2026, MITEX cases 2 and 3: "don't require photos as they're reels") — the Photo
+           cases count and its "N photos to go" leave reel cases out; they're weighed only (as the walk and Check order already do) */
+        const photoCases = withBoxes.filter(c => !(isReelCase(c) || String((c && c.kind) || "").toLowerCase() === "reel"));
         const toWeigh = orderedCases.filter(holdsBoxes);
         const weighedN = toWeigh.length - stillToWeigh.length;
         /* the photos not yet fetched from the cloud aren't "missing" — the panel waits for them, as the case card does
            (found 12 Oct 2026 mending late_cloud_ui_test: before sign-in it said "22 photos to go" on a fully photographed order) */
         const photosIn = !(photoView && photoView.ph && photoView.ph.loaded === false);
-        const toPhoto = photosIn ? withBoxes.filter(c => !(photoMarks[c.caseNum])) : [];
-        const photoN = photosIn ? withBoxes.length - toPhoto.length : 0;
+        const toPhoto = photosIn ? photoCases.filter(c => !(photoMarks[c.caseNum])) : [];
+        const photoN = photosIn ? photoCases.length - toPhoto.length : 0;
         const rep = photoView && photoView.report;
         const fixN = rep ? photoIssuesForShow(rep).filter(i => i.kind !== "weight").length : 0;   // a weight still to type is "to go", not "to fix" 
         const kept = editOrder && editOrder.photoReport && editOrder.photoReport.allClear;
@@ -21843,7 +21847,7 @@ function CaseGrid({ palletStored = null, cases, caseWeights, setCaseWeights, wei
         return (
           <div data-photo-weigh-split className="mb-3" style={{ display: "flex", flexDirection: "column", gap: 8 }}>
             <div style={{ display: "flex", gap: 8 }}>
-              {checkHere && withBoxes.length > 0 && big(true, "📷", "Photo cases", photosIn ? photoN : "…", withBoxes.length, { "data-photo-start": "1" }, () => setWeigh({ at: (toPhoto[0] || withBoxes[0]).caseNum, walk: true, check: true }))}
+              {checkHere && photoCases.length > 0 && big(true, "📷", "Photo cases", photosIn ? photoN : "…", photoCases.length, { "data-photo-start": "1" }, () => setWeigh({ at: (toPhoto[0] || photoCases[0]).caseNum, walk: true, check: true }))}
               {toWeigh.length > 0 && big(!checkHere, "⚖", "Weigh cases", weighedN, toWeigh.length, { "data-weigh-start": "1" }, () => setWeigh({ at: (stillToWeigh[0] || toWeigh[0]).caseNum, walk: true }))}
             </div>
             {checkHere && onCheckOrder && withBoxes.length > 0 && (
@@ -46852,7 +46856,10 @@ function DeskCasePanel({ data, setData, order, caseNum, onClose, onApply, applyE
         <div style={{ ...eyebrow, padding: "0 14px" }}>PHOTO AND WEIGHT — THEY GO INTO THE PHOTO REPORT</div>
         {photoRep ? <CasePhotoResult report={photoRep} caseNum={f.n} ph={ph} data={data} order={order} setData={setData} onOpen={(n) => setReportOpen({ focus: n })} />
           : <div style={{ padding: "0 14px", fontSize: 13.5, color: "#5E6A82" }}>{ph.signedOut ? "Can't reach the photos — this device needs signing in again." : "Loading this case's photo…"}</div>}
-        <div style={{ padding: "0 14px" }}><PhotoTakeButtons caseNum={f.n} onFile={(file) => ph.take(f.n, file)} label={photoRep && (photoRep.cases.find(x => x.caseNum === f.n) || {}).photo ? `Retake case ${f.n}` : `Photo case ${f.n}`} /></div>
+        {(() => { const row = (data.cases || []).find(c => c && !c.deleted && c.orderId === order.id && Number(c.caseNum) === Number(f.n));
+          return row && (isReelCase(row) || String(row.kind || "").toLowerCase() === "reel")   /* a reel case is weighed, not photographed (10 Dec 2026) */
+            ? <span data-v5-case-reel-nophoto={f.n} style={{ display: "none" }} />
+            : <div style={{ padding: "0 14px" }}><PhotoTakeButtons caseNum={f.n} onFile={(file) => ph.take(f.n, file)} label={photoRep && (photoRep.cases.find(x => x.caseNum === f.n) || {}).photo ? `Retake case ${f.n}` : `Photo case ${f.n}`} /></div>; })()}
         <div style={{ padding: "0 14px 12px", display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
           <span style={{ fontSize: 14.5, fontWeight: 600 }}>Weight</span>
           <span data-v5-case-weight-now style={{ fontSize: 14, color: f.weight ? "#161A2B" : "#A85A16" }}>{f.weight ? `${f.weight} kg` : "not weighed"}</span>
