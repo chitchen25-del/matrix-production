@@ -627,7 +627,7 @@ const SUPABASE_ANON_KEY = "sb_publishable_ZVnaPefnAgf4KfrBFkCmzw_3GfhiAnY";
    on the Admin screen so it can be read out over the phone.
    BUMP THIS on every deploy — and version.txt is generated from it by the
    build, so bumping it here is the only place it needs doing. */
-const APP_VERSION = "2026-12-10.3";
+const APP_VERSION = "2026-12-11.1";
 
 // Single place the Supabase client is built, so the version header can't be
 // applied to the sign-in path and forgotten on the auto-reconnect path.
@@ -11415,6 +11415,11 @@ function DeskNav({ data, view, go, allowed }) {
   const firstPick = (() => { try { const r = pickableNow(data).find(x => x && x.boxes > 0); const o = r && (data.orders || []).find(x => x && x.id === r.orderId); return o ? `${nlsShort(o.customer)} next` : null; } catch (e) { return null; } })();
   return (<div data-desk-nav-list style={{ margin: "4px -6px 8px" }}>
     <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8, margin: "4px 6px 8px" }}>{quick("neworders", "New order", "plus")}{quick("glueline", "Log glue line", "glueline")}{quick("bonding", "Log bonding", "bonding")}{quick("labels", "Print labels", "labels")}</div>
+    {/* LOG RUBBER, IN PLAIN SIGHT (11 Dec 2026). The rubber form sat folded under the Bonding heading; from 2 Oct to 11 Dec nobody
+        found it, and every rubber run was booked by hand for the admin ("he didn't know how"). One tap here opens it. */}
+    {screenAllowed("bonding") && <button data-desk-quick-rubber onClick={() => { try { window.__mxOpenRubber = true; } catch (e) {} go("bonding"); try { window.dispatchEvent(new Event("mx-open-rubber")); } catch (e) {} }}
+      style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 8, width: "calc(100% - 12px)", margin: "0 6px 8px", minHeight: 44, background: "rgba(255,255,255,.12)", border: "1px solid rgba(255,255,255,.22)", borderRadius: 14, padding: "6px", fontSize: 13.5, color: "#fff", fontWeight: 600, fontFamily: NLT.FONT, cursor: "pointer" }}>
+      <NLIcon name="bonding" size={20} sw={1.6} />Log rubber (Exceed)</button>}
     {/* (Chris, 4 Oct 2026: "swap glue line with baseline so it now reads log glue line, and baseline and Eva is under the
         'do' section … better section names than 'look at' 'do'") — AT A GLANCE (what's going on), ON THE FLOOR (the jobs,
         in the order the work goes), SET-UP. */}
@@ -36815,6 +36820,11 @@ function WhereItWent({ data, run, rows = null }) {
   </span>);
 }
 function BondingLineView({ data, setData, jumpToPacking }) {
+  /* the sidebar's Log rubber opens the rubber form here (11 Dec 2026) — on arrival, or when already on this screen */
+  const rubberRef = useRef(null);
+  useEffect(() => { const open = () => { try { window.__mxOpenRubber = false; } catch (e) {} const el = rubberRef.current; if (!el) return; el.open = true; try { el.scrollIntoView({ block: "start", behavior: "smooth" }); } catch (e) {} };
+    if (typeof window !== "undefined" && window.__mxOpenRubber) setTimeout(open, 50);
+    window.addEventListener("mx-open-rubber", open); return () => window.removeEventListener("mx-open-rubber", open); }, []);
   const { bondingRuns, orders } = data;
   const orderOptions = orders.map(o => ({ value: o.id, label: `${o.id} — ${o.customer}`, customer: o.customer, boxType: o.boxType || "" }));
   /* BONDING SCREEN SPEED (20 Sep 2026). This matched every reel against every
@@ -38670,7 +38680,7 @@ function BondingLineView({ data, setData, jumpToPacking }) {
         </div>
       )}
       <SectionHeader title="Bonding" subtitle="One row per run, newest first." right={<OperatorChip compact />} />
-      <details data-rubber-toggle className="mb-3"><summary style={{ cursor: "pointer", fontWeight: 700, color: NAVY, fontSize: 15 }}>+ Log rubber (Exceed)</summary><div style={{ marginTop: 10 }}><RubberEntry data={data} setData={setData} /></div></details>
+      <details ref={rubberRef} data-rubber-toggle className="mb-3"><summary style={{ cursor: "pointer", fontWeight: 700, color: NAVY, fontSize: 15 }}>+ Log rubber (Exceed)</summary><div style={{ marginTop: 10 }}><RubberEntry data={data} setData={setData} /></div></details>
       {/* The four lines that used to sit here explaining work numbers, meterage and Checked
           pushed the search box below the fold on a phone and were news exactly once
           (Chris, 21 Sep 2026). They are a tap away instead. */}
