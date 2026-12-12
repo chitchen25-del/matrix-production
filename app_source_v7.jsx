@@ -627,7 +627,7 @@ const SUPABASE_ANON_KEY = "sb_publishable_ZVnaPefnAgf4KfrBFkCmzw_3GfhiAnY";
    on the Admin screen so it can be read out over the phone.
    BUMP THIS on every deploy — and version.txt is generated from it by the
    build, so bumping it here is the only place it needs doing. */
-const APP_VERSION = "2026-12-12.1";
+const APP_VERSION = "2026-12-12.2";
 
 // Single place the Supabase client is built, so the version header can't be
 // applied to the sign-in path and forgotten on the auto-reconnect path.
@@ -34873,6 +34873,8 @@ function BaselineToolingView({ data, setData }) {
     { key: "scmetal", label: "Speedy Crease Metal" },
     /* (Chris, 19 Oct 2026) the EXTRUDER TOOLING SETTINGS master chart — its own page (TestedToolingList) */
     { key: "tested", label: "Tested" },
+    /* (admin, 12 Dec 2026) Exceed rubber: screw speed and haul-off per size — shown again on Log rubber */
+    { key: "rubber", label: "Exceed rubber" },
   ];
   const testedChart = testedChartOf(data);
   const setChart = (c) => setData(prev => setTestedChart(prev, c, { actor: currentActor(), appendLog }));
@@ -36753,6 +36755,10 @@ function RubberEntry({ data, setData }) {
   }, [product, data.orders, data.cases, data.movements]);
   const n = Math.round(Number(qty) || 0), need = needs.find(x => x.o.id === orderId) || null;
   const toOrder = need ? Math.min(n, need.room) : 0, toShelf = n - toOrder;
+  /* THE SIZE'S SETTINGS (admin, 12 Dec 2026) — off the Tooling page's Exceed rubber list, matched on the two sizes
+     ("Exceed 7.25 x 8.00mm 54m" → 7.25 x 8.00) */
+  const exKey = (t) => { const m = String(t || "").match(/(\d+(?:\.\d+)?)\s*[x×]\s*(\d+(?:\.\d+)?)/i); return m ? `${Number(m[1]).toFixed(2)} x ${Number(m[2]).toFixed(2)}` : ""; };
+  const setting = product ? (normalizeTooling(data.tooling).rubber || []).find(r => r && exKey(r.size) && exKey(r.size) === exKey(name)) || null : null;
   const pick = (id) => { setPid(id); const p = products.find(x => x.id === id); const f = p ? (data.productForms || []).find(f => f && !f.deleted && f.productId === p.id) : null;
     setMetres(f ? String(f.metres) : ""); setOrderId(""); if (!code) setCode(suggestCode()); setMsg(null); };
   const save = () => {
@@ -36798,6 +36804,7 @@ function RubberEntry({ data, setData }) {
         <option value="">—</option>{BOX_LOCATIONS.map(b => <option key={b} value={b}>{b}</option>)}</select></label>}
       <button data-rubber-save onClick={save} style={{ minHeight: 44, padding: "0 18px", borderRadius: 10, border: 0, background: NAVY, color: "#fff", fontWeight: 700, fontSize: 15.5 }}>Log {n > 0 ? `${n} box${n === 1 ? "" : "es"}` : "rubber"}</button>
     </div>)}
+    {product && <div data-rubber-settings style={{ marginTop: 10, fontSize: 14.5, color: setting ? INK : INK_MUTED }}>{setting ? <>Run at: screw <b>{setting.screwSpeed || "—"}</b> · haul-off <b>{setting.haulOff || "—"}</b>{String(setting.comments || "").trim() ? ` · ${setting.comments}` : ""}</> : "No settings for this size on Tooling → Exceed rubber yet."}</div>}
     {msg && <div data-rubber-msg style={{ marginTop: 10, fontWeight: 600, color: msg.bad ? RED : GREEN }}>{msg.t}</div>}
   </div>);
 }
