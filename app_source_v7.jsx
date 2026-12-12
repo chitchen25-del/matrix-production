@@ -627,7 +627,7 @@ const SUPABASE_ANON_KEY = "sb_publishable_ZVnaPefnAgf4KfrBFkCmzw_3GfhiAnY";
    on the Admin screen so it can be read out over the phone.
    BUMP THIS on every deploy — and version.txt is generated from it by the
    build, so bumping it here is the only place it needs doing. */
-const APP_VERSION = "2026-12-11.1";
+const APP_VERSION = "2026-12-12.1";
 
 // Single place the Supabase client is built, so the version header can't be
 // applied to the sign-in path and forgotten on the auto-reconnect path.
@@ -6266,8 +6266,13 @@ function BoxLabelStudio({ data, setData }) {
     <div style={{ display: "grid", gridTemplateColumns: wide ? "120px 1fr" : "1fr", gap: "10px 12px", alignItems: "center" }}>
       <b style={{ fontSize: 15 }}>Box or reel</b>
       <div data-ls-form-switch role="group" aria-label="Box or reel" style={{ display: "inline-flex", justifySelf: "start", background: "#E4E8F0", borderRadius: 12, padding: 3 }}>
-        {[["box", `Box${boxM ? ` · ${boxM} m` : ""}`], ["reel", `Reel${sizeReelM ? ` · ${sizeReelM} m` : ""}`]].map(([k, l]) => <button key={k} data-ls-form={k} aria-pressed={form === k} onClick={() => { if (form !== k) { setOnce(null); fill(size, k === "reel"); } }}
-          style={{ height: 40, padding: "0 18px", borderRadius: 10, border: 0, background: form === k ? "#fff" : "transparent", color: form === k ? NL.NAVY : NL.SUB, fontWeight: 600, fontSize: 15, fontFamily: NLT.FONT, boxShadow: form === k ? "0 1px 3px rgba(27,43,107,.18)" : "none" }}>{l}</button>)}</div>
+        {/* A 27 m BOX AS WELL (admin, 12 Dec 2026, on Exceed 7.00 x 5.00mm: "Make an option for a box that's 27m"). The size's own
+            box length stays first, then any length kept for the size, then 27 m; each is one tap and goes on the print's record. */}
+        {[...(boxM ? [] : [["box", null, "Box"]]), ...[...new Set([boxM, prefs && !prefs.reel ? Number(prefs.metres) || null : null, 27].filter(x => x > 0))].map(m => ["box", m, `Box · ${m} m`]),
+          ["reel", null, `Reel${sizeReelM ? ` · ${sizeReelM} m` : ""}`]].map(([k, m, l]) => { const lens = [boxM, prefs && !prefs.reel ? Number(prefs.metres) || null : null, 27].filter(x => x > 0);
+          const on = k === "reel" ? form === "reel" : form === "box" && (m == null ? !lens.includes(curM) || otherOn : !otherOn && curM === m);
+          return <button key={`${k}${m || ""}`} data-ls-form={k} data-ls-box-m={m || undefined} aria-pressed={on} onClick={() => { if (form !== k) { setOnce(null); fill(size, k === "reel"); } if (k === "box" && m) { setOtherOn(false); setReelM(m); setMsg(null); } }}
+          style={{ height: 40, padding: "0 18px", borderRadius: 10, border: 0, background: on ? "#fff" : "transparent", color: on ? NL.NAVY : NL.SUB, fontWeight: 600, fontSize: 15, fontFamily: NLT.FONT, boxShadow: on ? "0 1px 3px rgba(27,43,107,.18)" : "none" }}>{l}</button>; })}</div>
       {usesPt && <><b style={{ fontSize: 15 }}>Points</b>
         <div style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center" }}>
           {[...new Set(["2-3", "3-4", "6pt", "8pt", catPt, normPt].filter(Boolean))].map(p => { const on = !ptOtherOn && curPt === p; return <button key={p} data-ls-pt={p} aria-pressed={on} onClick={() => { setPtOtherOn(false); setQPt(p); setMsg(null); }} style={chipS(on)}>
