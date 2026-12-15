@@ -627,7 +627,7 @@ const SUPABASE_ANON_KEY = "sb_publishable_ZVnaPefnAgf4KfrBFkCmzw_3GfhiAnY";
    on the Admin screen so it can be read out over the phone.
    BUMP THIS on every deploy — and version.txt is generated from it by the
    build, so bumping it here is the only place it needs doing. */
-const APP_VERSION = "2026-12-12.2";
+const APP_VERSION = "2026-12-15.1";
 
 // Single place the Supabase client is built, so the version header can't be
 // applied to the sign-in path and forgotten on the auto-reconnect path.
@@ -33108,6 +33108,10 @@ function NLGlueList({ data, setData, plan, now, days, startDay, onClose }) {
   const [draft, setDraft] = useState({}); const [carryD, setCarryD] = useState({});
   const [screen, setScreen] = useState("day"); const [die, setDie] = useState(null); const [picks, setPicks] = useState({}); const [msg, setMsg] = useState(null);
   const [printPick, setPrintPick] = useState([]);   // orders ticked for a glue sheet
+  /* WHOLE ORDER OR SAME SIZES (admin, 15 Dec 2026: "it's not letting me add three orders together in their entirety … give me the
+     option to do both versions of printing a plan"). An order ticked under the main order's sizes brings only those sizes unless
+     it's switched to Whole order — then every size it's waiting on comes too, as an order that shares none would. */
+  const [printWhole, setPrintWhole] = useState([]);
   const [printWidth, setPrintWidth] = useState(null);   // 7 / 10 / 12 mm, or every width (admin, 30 Nov 2026: "plan a 12mm day")
   const listOf = (d) => draft[d] || fromSaved(d);
   const savedCarry = (d) => { const t = saved.find(x => String(x.day).slice(0, 10) === d); return t ? t.carry !== false : true; };
@@ -33151,7 +33155,7 @@ function NLGlueList({ data, setData, plan, now, days, startDay, onClose }) {
   const mainId = printPick[0] || null;
   const mainSizes = useMemo(() => sizesOfOrder(mainId), [mainId, byDie, printWidth]);
   const sharedWith = (id) => { if (!mainId || id === mainId) return []; return [...sizesOfOrder(id)].filter(z => mainSizes.has(z)); };
-  const allowedFor = (id) => { if (id === mainId) return null; const sh = sharedWith(id); return sh.length ? new Set(sh) : null; };
+  const allowedFor = (id) => { if (id === mainId || printWhole.includes(id)) return null; const sh = sharedWith(id); return sh.length ? new Set(sh) : null; };
   /* every size the ticked orders still want glued, in the width chosen, die by die */
   const pickedItems = (ids) => { const want = new Set(ids), out = []; const allow = new Map(ids.map(id => [id, allowedFor(id)]));
     for (const d of dieOrder) { if (!byDie.has(d)) continue;
@@ -33271,7 +33275,7 @@ function NLGlueList({ data, setData, plan, now, days, startDay, onClose }) {
       <button data-glist-add onClick={() => { nlHaptic(); setScreen("dies"); }} style={{ height: 50, borderRadius: 14, border: "2px dashed #9FB0D8", background: "#F6F8FD", color: NL.NAVY, fontSize: 16, fontWeight: 700, fontFamily: NLT.FONT }}>+ Add from a die</button>
       <div style={{ display: "flex", gap: 8 }}>
         {rows.length > 0 && <button data-glist-print-day onClick={printDay} style={{ flex: 1, height: 46, borderRadius: 12, border: `1.5px solid ${NL.NAVY}`, background: "#fff", color: NL.NAVY, fontSize: 14.5, fontWeight: 700, fontFamily: NLT.FONT }}>🖨 Print {day === today ? "today" : dayName(day)}'s list</button>}
-        <button data-glist-print-orders onClick={() => { nlHaptic(); setPrintPick([]); setScreen("print"); }} style={{ flex: 1, height: 46, borderRadius: 12, border: `1.5px solid ${NL.NAVY}`, background: "#fff", color: NL.NAVY, fontSize: 14.5, fontWeight: 700, fontFamily: NLT.FONT }}>🖨 Print for orders…</button></div>
+        <button data-glist-print-orders onClick={() => { nlHaptic(); setPrintPick([]); setPrintWhole([]); setScreen("print"); }} style={{ flex: 1, height: 46, borderRadius: 12, border: `1.5px solid ${NL.NAVY}`, background: "#fff", color: NL.NAVY, fontSize: 14.5, fontWeight: 700, fontFamily: NLT.FONT }}>🖨 Print for orders…</button></div>
       <button data-glist-carry aria-pressed={carry} onClick={() => { nlHaptic(); setCarryD(prev => ({ ...prev, [day]: !carry })); setMsg(null); }} style={{ ...card, display: "flex", alignItems: "center", gap: 12, padding: "10px 12px", textAlign: "left", fontFamily: NLT.FONT, color: NL.INK }}>
         <span style={{ flex: 1 }}><span style={{ display: "block", fontSize: 14.5, fontWeight: 600 }}>When my list is done, carry on with the plan</span>
           <span style={{ display: "block", fontSize: 12.5, color: NL.SUB, marginTop: 2 }}>{carry ? "Spare time after your list goes to the most urgent glue work" : "Only your list runs this day — nothing else is added"}</span></span>
@@ -33303,14 +33307,20 @@ function NLGlueList({ data, setData, plan, now, days, startDay, onClose }) {
         const lab = (z) => (sizeRow(z) || {}).label || z;
         const mOn = (id, zs) => zs.reduce((t, z) => t + ((sizeRow(z) || { orders: new Map() }).orders.get(id) || 0), 0);
         const row = ({ id, metres }, k, kind) => { const on = printPick.includes(id); const sh = kind === "same" ? sharedWith(id) : [];
-          const m = kind === "same" ? mOn(id, sh) : metres;
-          return <button key={id} data-glist-print-order={id} data-glist-print-kind={kind} aria-pressed={on} onClick={() => { nlHaptic(); setPrintPick(p => on ? (id === mainId ? [] : p.filter(x => x !== id)) : [...p, id]); }}
+          const whole = kind === "same" && printWhole.includes(id);
+          const m = kind === "same" && !whole ? mOn(id, sh) : metres;
+          const untick = () => { if (id === mainId) setPrintWhole([]); else setPrintWhole(w => w.filter(x => x !== id)); };
+          const pickBtn = (val, t) => { const sel = whole === val; return <button key={t} data-glist-print-scope={`${id}:${val ? "whole" : "same"}`} aria-pressed={sel}
+            onClick={() => { nlHaptic(); setPrintWhole(w => val ? (w.includes(id) ? w : [...w, id]) : w.filter(x => x !== id)); }}
+            style={{ flex: 1, height: 36, borderRadius: 10, border: sel ? 0 : `1.5px solid ${NL.LINE}`, background: sel ? NL.NAVY : "#fff", color: sel ? "#fff" : NL.INK, fontSize: 13.5, fontWeight: 700, fontFamily: NLT.FONT }}>{t}</button>; };
+          return <React.Fragment key={id}><button data-glist-print-order={id} data-glist-print-kind={kind} aria-pressed={on} onClick={() => { nlHaptic(); if (on) untick(); setPrintPick(p => on ? (id === mainId ? [] : p.filter(x => x !== id)) : [...p, id]); }}
             style={{ display: "flex", width: "100%", alignItems: "center", gap: 10, padding: "12px 14px", border: 0, borderTop: k ? `1px solid ${NL.LINE}` : 0, background: on ? "#F2F5FC" : "#fff", textAlign: "left", color: NL.INK, fontFamily: NLT.FONT }}>
             <span aria-hidden="true" style={{ width: 24, height: 24, borderRadius: 7, border: on ? 0 : "2px solid #C5CBD6", background: on ? NL.NAVY : "#fff", color: "#fff", fontSize: 15, fontWeight: 700, display: "flex", alignItems: "center", justifyContent: "center", flex: "none" }}>{on ? "✓" : ""}</span>
             <span style={{ flex: 1, minWidth: 0 }}><span style={{ fontSize: 15.5, fontWeight: 600 }}>{custName(id) || id}</span> <span style={{ fontSize: 13, color: NL.SUB }}>{id}</span>
               {kind === "main" && <span style={{ display: "block", fontSize: 12.5, color: NL.SUB, marginTop: 2 }}>{[...mainSizes].map(lab).sort((a, b) => a.localeCompare(b, "en", { numeric: true })).join(" · ")}</span>}
-              {kind === "same" && <span data-glist-print-shared={id} style={{ display: "block", fontSize: 12.5, color: NL.NAVY, marginTop: 2 }}>{sh.map(lab).sort((a, b) => a.localeCompare(b, "en", { numeric: true })).join(" · ")}</span>}</span>
-            <span style={{ fontSize: 13, fontWeight: 600, color: NL.SUB, whiteSpace: "nowrap" }}>{Math.round(m).toLocaleString("en-GB")} m</span></button>; };
+              {kind === "same" && <span data-glist-print-shared={id} style={{ display: "block", fontSize: 12.5, color: NL.NAVY, marginTop: 2 }}>{whole ? "Whole order — every size it's waiting on" : sh.map(lab).sort((a, b) => a.localeCompare(b, "en", { numeric: true })).join(" · ")}</span>}</span>
+            <span style={{ fontSize: 13, fontWeight: 600, color: NL.SUB, whiteSpace: "nowrap" }}>{Math.round(m).toLocaleString("en-GB")} m</span></button>
+            {kind === "same" && on && <div data-glist-print-scopes={id} style={{ display: "flex", gap: 8, padding: "0 14px 12px 48px", background: "#F2F5FC" }}>{pickBtn(false, "Same sizes only")}{pickBtn(true, "Whole order")}</div>}</React.Fragment>; };
         if (!mainId) return <>
           <div style={{ ...head, margin: "4px 4px 0" }}>TICK THE MAIN ORDER FIRST</div>
           <div style={{ ...card, overflow: "hidden" }}>{demandOrders.map((o, k) => row(o, k, "all"))}</div></>;
@@ -33320,7 +33330,7 @@ function NLGlueList({ data, setData, plan, now, days, startDay, onClose }) {
         return <>
           <div style={{ ...head, margin: "4px 4px 0" }}>MAIN ORDER</div>
           <div data-glist-print-main={mainId} style={{ ...card, overflow: "hidden", border: `2px solid ${NL.NAVY}` }}>{row(main, 0, "main")}</div>
-          <div style={{ ...head, margin: "8px 4px 0" }}>WAITING ON THE SAME SIZES — TICK WHICH TO MAKE TOO</div>
+          <div style={{ ...head, margin: "8px 4px 0" }}>WAITING ON THE SAME SIZES — TICK WHICH TO MAKE TOO, THEN SAME SIZES OR WHOLE ORDER</div>
           <div data-glist-print-same={same.length} style={{ ...card, overflow: "hidden" }}>{same.length ? same.map((o, k) => row(o, k, "same"))
             : <div style={{ padding: "12px 14px", fontSize: 14, color: NL.SUB }}>No other order is waiting on {mainId}'s sizes{printWidth ? ` (${printWidth} mm)` : ""}.</div>}</div>
           {rest.length > 0 && <><div style={{ ...head, margin: "8px 4px 0" }}>OTHER ORDERS — A TICK ADDS ALL THEIR SIZES</div>
