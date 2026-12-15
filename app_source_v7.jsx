@@ -11,7 +11,7 @@ import { classifyScan, decodeFrame, decodeRuns128, decodeRuns93 } from "./mx_sca
 import { readBoxCodes, readWords } from "./mx_ocr.js";
 import { BOX_LOCATIONS, madeCorrectionMoves, MOVEMENT_KINDS, SIGNED_MOVEMENT_KINDS, boxLinesFor, boxWhereabouts, cartonForNewEntry, cartonLedger, cartonOfEntry, caseProducts, casesHoldingBox, casesWithLedgerContents, freeInCartonFor, identityGateRefusal, inLiveCases, ledgerCaseContents, moveAdjusted, moveAllocated, moveCounted, moveMade, movePlaced, moveSampled, moveScrapped, moveShipped, moveUnallocated, moveUnplaced, movementRefusal, orderBoxes, orderCaseProducts, orderHoldings, placeLabel, placeOf, placeRefusalFor, runWhereabouts, placedBoxForm, placedBoxesByCase, projectBox, reconcileLedgerToStored, repackFacts, sizeWhereabouts, syncCaseRowsToLedger, takeOffOrder, traceLot, withLedgerFigures } from "./mx_ledger.js";
 import { fullCaseNums, orderPalletPlan, caseWeightsEstimate, palletPlanByWeight, BOX_CASE_SIZES, CASES_PER_PALLET, palletPlan, casePalletShown, ONE_PALLET_MAX_BOXES, onePalletCheck, CASE_BAND_ORDER, CASE_MAX_SIZE_DEFAULT, EMPTY_ON_PURPOSE, MONTH_LETTERS, PLAN_BAND_ORDER, STANDARD_BOX_TYPES, allocateCaseDetails, allocationRefusal, amendmentsFor, applyAmendmentReduction, arrangeBoxesThenReels, arrangeCases, arrangedCasesForOrder, backfillPlannedCases, batchesAvailableRows, batchesAvailableRowsFresh, boxOutOfOrderCases, buildCombinedCases, buildPackingPlan, caseShownSize, caseTileScale, cartonFor, cartonMismatch, caseContentLines, caseFill, caseKindOf, casePalletOf, casePlanLines, casePlanned, caseRangeLabel, caseRecordFor, caseRowId, caseRunsLabel, caseSortKey, caseState, caseView, caseWeightOf, caseWeightQuery, oddCaseWeights, compareCaseSort, computeMakeLists, dateFromReelCode, dedupeCaseRows, dismissalMap, findDiscrepancies, findDiscrepanciesFresh, hasCasePlan, isCaseClosed, isReelCase, isReelFulfilled, isStrongTapeOrder, liveMapEntries, mergePlannedRows, openCasesForOrder, openIssues, openPickSheets, orderBoxTypes, orderCaseCount, orderHasStarted, orderShortfall, ordersMissingPlan, ordersNeedingSpec, packedOutsideSpecs, packingShort, parseCodeDate, patchMapsFromCaseRecords, planAmendment, planBandFor, planCutForLine, planForMove, planOrderMismatches, planOrderRefusal, planRowsForNewOrder, planSpacesFor, plannableLines, plannedCasesFor, proposeCut, readDiscrepancyDismissals, reelsPerCase, refillCases, renumberAfterRemoval, resolveCaseContents, sameContents, shortCaseSpec, sortLinesForCases, specInCarton, specOfBoxInCase, subtractConfirmed, subtractPlanned, tapeFits, tapeRefusal, twinCartonSpec, bondedTwinSpecs, upBox, planVsOrder, discrepancyTriage, discrepancyWords, reelPlanInputs, orderMakePlan, caseWorkState } from "./mx_packing.js";
-import { ackVatKey, customerHsCode, orderAddressFor, tidyAddress, newerShipmentFor, shippedDayOf, EMPTY_CASE_KG, glueSheetDoc, manifestWeights, officeSummary, money, bondingListDoc, caseLabelDoc, caseExtrasFor, caseLabelInner, caseLabelRange, caseLabelLayoutKey, CASE_LABEL_CSS, CASE_LABEL_LAYOUTS, ACK_VAT_TREATMENTS, LOGO_B64, MATRIX_EORI, MATRIX_VAT_NUMBER, PAPER_CSS, boxContentsLine, lastPriceFor, manifestReadiness, orderAckDoc, xeroInvoiceText, orderShipmentWeight, orderThreads, ordersLeftDoc, pEsc, pN2, packingListRows, paperFoot, paperHead, paperRunHead, pickSheetDoc, portalOrdersWaiting, productionSheetDoc, shippingManifestDoc, shippingManifestEmail, suggestedVatTreatment, unreadFromCustomers, customerGaps, VAT_RECORD_VALUE, VAT_WORDS, correctedManifest, caseDimsOf, manifestBoughtIn, deliveryAddressesOf, deliverToChoice, packingSheetCuts, PACKING_SHEET_CASES, PACKING_SHEET_PRODUCTS, orderReelsSheetDoc } from "./mx_papers.js";
+import { ackVatKey, customerHsCode, orderAddressFor, tidyAddress, newerShipmentFor, shippedDayOf, EMPTY_CASE_KG, glueSheetDoc, manifestWeights, officeSummary, money, bondingListDoc, caseLabelDoc, caseExtrasFor, caseLabelInner, caseLabelRange, caseLabelLayoutKey, CASE_LABEL_CSS, CASE_LABEL_LAYOUTS, ACK_VAT_TREATMENTS, LOGO_B64, MATRIX_EORI, MATRIX_VAT_NUMBER, PAPER_CSS, boxContentsLine, lastPriceFor, manifestReadiness, orderAckDoc, xeroInvoiceText, orderShipmentWeight, orderThreads, ordersLeftDoc, pEsc, pN2, packingListRows, paperFoot, paperHead, paperRunHead, pickSheetDoc, portalOrdersWaiting, productionSheetDoc, shippingManifestDoc, shippingManifestEmail, suggestedVatTreatment, unreadFromCustomers, customerGaps, VAT_RECORD_VALUE, VAT_WORDS, correctedManifest, caseDimsOf, manifestBoughtIn, deliveryAddressesOf, deliverToChoice, packingSheetCuts, PACKING_SHEET_CASES, PACKING_SHEET_PRODUCTS, orderReelsSheetDoc, bondOrdersSheetDoc } from "./mx_papers.js";
 import { ALL_GLUE_DIES, dpCardsState, dpClearReelEstimate, DEFAULT_SCHEDULE_SETTINGS, GLUE_DIES_10MM, GLUE_DIES_12MM, GLUE_DIES_7MM, GLUE_DIES_7MM_OS, GLUE_DIE_12_DOUBLE, GLUE_DIE_GROUPS, SMALL_KEYWORDS, ULTRA_SR_COLOURS, WORK_HOURS, addWorkHours, addWorkingDays, batchMeterageUsed, glueReelHours, planDayAmount, workDayFraction, rackReels, reelIsCleared, reelState, reelUsedByCode, scrappedReelCodes, buildDailyPlan, classifySize, dueDateLabel, dueDateRows, formatOrderBreakdown, gapFromSpec, glueDiesForSpec, glueLineSequence, glueSizeOfProduct, glueReelPool, glueUsableFrom, scheduleTweaksOf, glueChangeBetween, scheduleRulesOf, glueChangeoverStats, learnFromTweaks, glueRangeOf, LEARN_AFTER, glueReelOffAt, SAME_PVC_CHANGE_MIN, hoursOn, isDelivery, isSmallItem, boughtInToPick, boughtInShort, localDateKey, measuredRates, nextWorkMoment, nextWorkingMorning, orderDialSegments, orderFinishDates, planOrderCompare, glueListOrdersFor, packingReadyRows, packingReadyRowsStored, planDaysUntil, planDueReason, planScore, planSlips, planSnapshotRow, promiseOptions, readyToShip, schedulePrep, scheduleSettingsOf, sizeKeyOfProduct, top2PriorityOrders, top2SizeRows, unrankableOrders, workCalendar , reelBaseLabel, reelRackByGap, cartonBaysOf } from "./mx_planning.js";
 import { pvcCodeCheck, BONDING_BOXES_PER_DAY_MIN, DERIVED_RUN_GAP_HOURS, DERIVED_RUN_KEYS, EVA_YIELD_MIN_SAMPLE, GLUE_MEASURE_TOLERANCE_PCT, PVC_COLOUR_BY_HEIGHT, PVC_DEFAULT_COLOUR, REEL_METRES_TYPICAL, batchDeleteWarning, bondingOutputByDay, categoryLowest, categoryTotal, deriveRuntimeHours, derivedGlueRuns, evaDieForRow, evaRackRows, evaYieldByDie, extrudedReelCheck, extrudedReelsForSize, extrudedReelsForSpec, extrudedReelsMatching, extrusionScheduleRows, glueDieByLabel, glueDiesForWidthOf, glueLineScheduleRows, glueLineScheduleRowsFresh, glueRunReels, glueRunTarget, glueOrderTicks, glueRunTotals, glueSizeKey, glueSpecMalformed, lastGlueBatchUsed, lastToolingUse, sizeToolingFacts, lastDirectSettingsFor, extrudedWidthCheck, catalogueBaseExtras, toolingUseHistory, glueDieUseHistory, glueDieSpells, toolingRunHistory, rowBaseOf, runSettingPairs, runLineText, learnedReelMetres, materialBatchCode, materialStockFrom, materialsGroupedByCategory, metersPerBoxWarning, minutesSinceLastReel, normalWeightFor, productPipeline, pvcCodeForSpec, pvcColourForSpec, recommendedBatch, recordMaterialMovement, reelCapacityWarning, reelDiscrepancy, reelIsIndirect, reelOverConsumption, runningReelDiscrepancy, samePin, toolingUnplaced, unknownReelWarning, withGlueRunSettings, withMaterialFigures, withPrefixFor, evaOutlook, evaDieForSpec, evaCodeFacts, EXTRUDED_REEL_SOFT_DAYS, extrudedOn } from "./mx_production.js";
 // (mx_promises.js — the retired promise readers — removed 24 Sep 2026)
@@ -627,7 +627,7 @@ const SUPABASE_ANON_KEY = "sb_publishable_ZVnaPefnAgf4KfrBFkCmzw_3GfhiAnY";
    on the Admin screen so it can be read out over the phone.
    BUMP THIS on every deploy — and version.txt is generated from it by the
    build, so bumping it here is the only place it needs doing. */
-const APP_VERSION = "2026-12-15.1";
+const APP_VERSION = "2026-12-15.2";
 
 // Single place the Supabase client is built, so the version header can't be
 // applied to the sign-in path and forgotten on the auto-reconnect path.
@@ -33363,6 +33363,103 @@ function NLGlueList({ data, setData, plan, now, days, startDay, onClose }) {
   </div>, document.body);
 }
 
+/* PRINT FOR ORDERS — BONDING (admin, 15 Dec 2026: "I'd like to have the same printable functionality as glue line on bonding where it
+   tells me what I can make from an order"). The glue line's Print for orders, for the bonding line: pick a width, tick the main
+   order, then the orders on its sizes (Same sizes only or Whole order) or any other order (all its sizes). The sheet lists, size
+   by size, the boxes each order can bond off the reel rack now (and tomorrow, off a reel glued today) and the reels to fetch,
+   then what those orders still wait on the glue line for. Read from the same figures as the order page's Reel rack list
+   (orderMakePlan → orderStageLists, one needs engine), so the sheet and the order page can't disagree. Nothing here writes. */
+function NLBondPrint({ data, onClose }) {
+  const [pick, setPick] = useState([]); const [whole, setWhole] = useState([]); const [width, setWidth] = useState(null);
+  const base = useMemo(() => { const problems = [];
+    let E = null; try { E = lineNeeds(data); } catch (e) { problems.push(`The reel share-out couldn't be worked out (${String((e && e.message) || e)}) — tell admin.`); }
+    let plans = new Map(); try { plans = orderMakePlan(data); } catch (e) { problems.push(`The orders' make lists couldn't be worked out (${String((e && e.message) || e)}) — tell admin.`); }
+    const sizes = new Map(), glue = [];
+    for (const [id, plan] of plans) { const o = (data.orders || []).find(x => x && x.id === id); if (!o || !plan) continue;
+      let L = null; try { L = orderStageLists(data, o, plan, E); } catch (e) { problems.push(`${id}: its list couldn't be worked out (${String((e && e.message) || e)}).`); continue; }
+      for (const r of L.reelRows) { const n = (Number(r.boxes) || 0) + (Number(r.later) || 0); if (!(n > 0)) continue;
+        if (!sizes.has(r.label)) sizes.set(r.label, { key: r.label, label: r.label, width: widthMmFor(r.label), guessed: false, orders: new Map() });
+        const z = sizes.get(r.label); const cur = z.orders.get(id) || { now: 0, later: 0, reels: [] };
+        cur.now += Number(r.boxes) || 0; cur.later += Number(r.later) || 0; for (const x of r.reels) if (!cur.reels.some(y => y.code === x.code)) cur.reels.push(x);
+        z.orders.set(id, cur); z.guessed = z.guessed || !!r.guessed; }
+      for (const g of L.glueRows) if (Number(g.boxes) > 0) glue.push({ id, label: g.label, width: widthMmFor(g.label), boxes: Number(g.boxes) || 0 }); }
+    return { sizes: [...sizes.values()], glue, problems }; }, [data]);
+  const inWidth = (w) => !width || w === Number(width);
+  const custName = (id) => { const o = (data.orders || []).find(x => x.id === id); return o ? String(o.customer || "").replace(/\s+(Manufacturing Company|GmbH|SAS|Ltd|Limited|Inc)\b.*$/i, "").replace(/^Insumos Graficos\s+/i, "") : ""; };
+  const fullName = (id) => { const o = (data.orders || []).find(x => x.id === id); return o ? String(o.customer || "") : ""; };
+  const sizesIn = base.sizes.filter(z => inWidth(z.width));
+  const boxesOf = (id, keys) => sizesIn.reduce((t, z) => { if (keys && !keys.has(z.key)) return t; const v = z.orders.get(id); return t + (v ? v.now + v.later : 0); }, 0);
+  const orders = useMemo(() => { const ids = new Set(); for (const z of sizesIn) for (const id of z.orders.keys()) ids.add(id);
+    return [...ids].sort((a, b) => String(a).localeCompare(String(b))); }, [base, width]);
+  const sizesOf = (id) => new Set(sizesIn.filter(z => z.orders.has(id)).map(z => z.key));
+  const mainId = pick[0] || null; const mainSizes = sizesOf(mainId);
+  const sharedWith = (id) => (!mainId || id === mainId) ? [] : [...sizesOf(id)].filter(k => mainSizes.has(k));
+  const allowedFor = (id) => { if (id === mainId || whole.includes(id)) return null; const sh = sharedWith(id); return sh.length ? new Set(sh) : null; };
+  const wOrd = (w) => w === 12 ? 0 : w === 10 ? 1 : w === 7 ? 2 : 3;
+  const items = (ids) => { const allow = new Map(ids.map(id => [id, allowedFor(id)]));
+    return sizesIn.slice().sort((a, b) => wOrd(a.width) - wOrd(b.width) || a.label.localeCompare(b.label, "en", { numeric: true })).map(z => {
+      const mine = ids.filter(id => z.orders.has(id) && (!allow.get(id) || allow.get(id).has(z.key))); if (!mine.length) return null;
+      const reels = []; for (const id of mine) for (const r of z.orders.get(id).reels) if (!reels.some(x => x.code === r.code)) reels.push(r);
+      return { label: z.label, width: z.width, guessed: z.guessed, now: mine.reduce((t, id) => t + z.orders.get(id).now, 0), later: mine.reduce((t, id) => t + z.orders.get(id).later, 0),
+        orders: mine.map(id => ({ id, customer: fullName(id), now: z.orders.get(id).now, later: z.orders.get(id).later })), reels }; }).filter(Boolean); };
+  const picked = items(pick); const pickedNow = picked.reduce((t, x) => t + x.now, 0), pickedLater = picked.reduce((t, x) => t + x.later, 0);
+  const print = () => { if (!pick.length) return; nlHaptic();
+    const want = new Set(pick); const allow = new Map(pick.map(id => [id, allowedFor(id)]));
+    const notYet = base.glue.filter(g => want.has(g.id) && inWidth(g.width) && (!allow.get(g.id) || allow.get(g.id).has(g.label))).map(g => ({ ...g, customer: fullName(g.id) }));
+    const alsoIds = pick.filter(id => allowedFor(id)), restIds = pick.filter(id => !allowedFor(id));
+    const names = restIds.map(id => `${id} ${custName(id)}`).join(", ") + (alsoIds.length ? `, with ${alsoIds.map(id => `${id} ${custName(id)}`).join(", ")} on the same sizes` : "");
+    printLabelDoc(bondOrdersSheetDoc(picked, { title: `Bonding${width ? ` — ${width} mm` : ""} — ${names}`, sub: width ? `the ${width} mm sizes these orders can bond off the reel rack` : "what these orders can bond off the reel rack", notYet, problems: base.problems })); };
+  const head = { fontSize: 12, fontWeight: 700, letterSpacing: 1, color: NL.SUB };
+  const card = { background: "#fff", border: `1px solid ${NL.LINE}`, borderRadius: 16 };
+  const fmt = (n) => Math.round(Number(n) || 0).toLocaleString("en-GB");
+  const lab = (keys) => [...keys].sort((a, b) => a.localeCompare(b, "en", { numeric: true })).join(" · ");
+  const row = (id, k, kind) => { const on = pick.includes(id); const sh = kind === "same" ? sharedWith(id) : []; const isWhole = kind === "same" && whole.includes(id);
+    const n = kind === "same" && !isWhole ? boxesOf(id, new Set(sh)) : boxesOf(id);
+    const untick = () => { if (id === mainId) setWhole([]); else setWhole(w => w.filter(x => x !== id)); };
+    const scope = (val, t) => { const sel = isWhole === val; return <button key={t} data-bprint-scope={`${id}:${val ? "whole" : "same"}`} aria-pressed={sel}
+      onClick={() => { nlHaptic(); setWhole(w => val ? (w.includes(id) ? w : [...w, id]) : w.filter(x => x !== id)); }}
+      style={{ flex: 1, height: 36, borderRadius: 10, border: sel ? 0 : `1.5px solid ${NL.LINE}`, background: sel ? NL.NAVY : "#fff", color: sel ? "#fff" : NL.INK, fontSize: 13.5, fontWeight: 700, fontFamily: NLT.FONT }}>{t}</button>; };
+    return <React.Fragment key={id}><button data-bprint-order={id} data-bprint-kind={kind} aria-pressed={on} onClick={() => { nlHaptic(); if (on) untick(); setPick(p => on ? (id === mainId ? [] : p.filter(x => x !== id)) : [...p, id]); }}
+      style={{ display: "flex", width: "100%", alignItems: "center", gap: 10, padding: "12px 14px", border: 0, borderTop: k ? `1px solid ${NL.LINE}` : 0, background: on ? "#F2F5FC" : "#fff", textAlign: "left", color: NL.INK, fontFamily: NLT.FONT }}>
+      <span aria-hidden="true" style={{ width: 24, height: 24, borderRadius: 7, border: on ? 0 : "2px solid #C5CBD6", background: on ? NL.NAVY : "#fff", color: "#fff", fontSize: 15, fontWeight: 700, display: "flex", alignItems: "center", justifyContent: "center", flex: "none" }}>{on ? "✓" : ""}</span>
+      <span style={{ flex: 1, minWidth: 0 }}><span style={{ fontSize: 15.5, fontWeight: 600 }}>{custName(id) || id}</span> <span style={{ fontSize: 13, color: NL.SUB }}>{id}</span>
+        {kind === "main" && <span style={{ display: "block", fontSize: 12.5, color: NL.SUB, marginTop: 2 }}>{lab(mainSizes)}</span>}
+        {kind === "same" && <span data-bprint-shared={id} style={{ display: "block", fontSize: 12.5, color: NL.NAVY, marginTop: 2 }}>{isWhole ? "Whole order — every size it can bond" : lab(sh)}</span>}</span>
+      <span style={{ fontSize: 13, fontWeight: 600, color: NL.SUB, whiteSpace: "nowrap" }}>{fmt(n)} box{Math.round(n) === 1 ? "" : "es"}</span></button>
+      {kind === "same" && on && <div data-bprint-scopes={id} style={{ display: "flex", gap: 8, padding: "0 14px 12px 48px", background: "#F2F5FC" }}>{scope(false, "Same sizes only")}{scope(true, "Whole order")}</div>}</React.Fragment>; };
+  const body = (() => { if (!orders.length) return <div style={{ ...card, padding: 16, fontSize: 15, color: NL.SUB }}>{width ? `No order can bond ${width} mm off the reel rack yet.` : "No order can bond anything off the reel rack yet."}</div>;
+    if (!mainId) return <><div style={{ ...head, margin: "4px 4px 0" }}>TICK THE MAIN ORDER FIRST</div><div style={{ ...card, overflow: "hidden" }}>{orders.map((id, k) => row(id, k, "all"))}</div></>;
+    const same = orders.filter(id => id !== mainId && sharedWith(id).length).sort((a, b) => sharedWith(b).length - sharedWith(a).length || String(a).localeCompare(String(b)));
+    const rest = orders.filter(id => id !== mainId && !sharedWith(id).length);
+    return <>
+      <div style={{ ...head, margin: "4px 4px 0" }}>MAIN ORDER</div>
+      <div data-bprint-main={mainId} style={{ ...card, overflow: "hidden", border: `2px solid ${NL.NAVY}` }}>{row(mainId, 0, "main")}</div>
+      <div style={{ ...head, margin: "8px 4px 0" }}>ON THE SAME SIZES — TICK WHICH TO MAKE TOO, THEN SAME SIZES OR WHOLE ORDER</div>
+      <div data-bprint-same={same.length} style={{ ...card, overflow: "hidden" }}>{same.length ? same.map((id, k) => row(id, k, "same"))
+        : <div style={{ padding: "12px 14px", fontSize: 14, color: NL.SUB }}>No other order can bond {mainId}'s sizes{width ? ` (${width} mm)` : ""}.</div>}</div>
+      {rest.length > 0 && <><div style={{ ...head, margin: "8px 4px 0" }}>OTHER ORDERS — A TICK ADDS ALL THEIR SIZES</div>
+        <div style={{ ...card, overflow: "hidden" }}>{rest.map((id, k) => row(id, k, "other"))}</div></>}
+      <div style={{ fontSize: 12.5, color: NL.SUB, padding: "0 4px" }}>Untick the main order to start again.</div></>; })();
+  return ReactDOM.createPortal(<div data-bprint style={{ position: "fixed", inset: 0, zIndex: 1150, background: NL.PANEL, display: "flex", flexDirection: "column", fontFamily: NLT.FONT, color: NL.INK }}>
+    <div style={{ background: NL.NAVY, color: "#fff", padding: "calc(12px + env(safe-area-inset-top, 0px)) 16px 14px", flex: "none" }}>
+      <div style={{ display: "flex", alignItems: "center", gap: 10, maxWidth: 640, margin: "0 auto" }}>
+        <button data-bprint-back onClick={() => { nlHaptic(); onClose(); }} style={{ height: 36, padding: "0 12px", borderRadius: 18, border: 0, background: "rgba(255,255,255,.14)", color: "#fff", fontSize: 14, fontWeight: 600, fontFamily: NLT.FONT }}>‹ Plan</button>
+        <div style={{ flex: 1, textAlign: "right", fontSize: 13.5, opacity: .8 }}>Bonding</div></div>
+      <div style={{ maxWidth: 640, margin: "0 auto" }}>
+        <div style={{ fontSize: 24, fontWeight: 700, marginTop: 10, letterSpacing: -0.3 }}>Print for orders</div>
+        <div style={{ fontSize: 13.5, opacity: .8, marginTop: 2 }}>What these orders can bond off the reel rack</div></div></div>
+    <div style={{ flex: 1, overflowY: "auto", WebkitOverflowScrolling: "touch" }}><div style={{ maxWidth: 640, margin: "0 auto", padding: "12px 14px 24px", display: "flex", flexDirection: "column", gap: 10 }}>
+      <div style={{ fontSize: 14, color: NL.SUB, lineHeight: 1.4, padding: "0 2px" }}>Pick a width, then tick the main order — the orders that can bond the same sizes show under it to tick too. The sheet lists the sizes with the boxes for each order and the reels to fetch, then what's still waiting on the glue line.</div>
+      <div data-bprint-widths style={{ display: "flex", gap: 8 }}>{[[null, "Every width"], ["7", "7 mm"], ["10", "10 mm"], ["12", "12 mm"]].map(([w, t]) => { const on = width === w;
+        return <button key={t} data-bprint-width={w || "all"} aria-pressed={on} onClick={() => { nlHaptic(); setWidth(w); setPick(p => p.filter(id => base.sizes.some(z => (!w || z.width === Number(w)) && z.orders.has(id)))); }}
+          style={{ flex: 1, height: 44, borderRadius: 12, border: on ? 0 : `1.5px solid ${NL.LINE}`, background: on ? NL.NAVY : "#fff", color: on ? "#fff" : NL.INK, fontSize: 14.5, fontWeight: 700, fontFamily: NLT.FONT }}>{t}</button>; })}</div>
+      {base.problems.length > 0 && <div data-bprint-problems style={{ ...card, padding: "10px 12px", border: "2px solid #B42318", background: "#FDECEA", fontSize: 13.5, color: "#7A1A12" }}>{base.problems.map((x, k) => <div key={k}>{x}</div>)}</div>}
+      {body}
+      <button data-bprint-go disabled={!pick.length} onClick={print} style={{ height: 54, borderRadius: 14, border: 0, background: pick.length ? NL.NAVY : "#C5CBD6", color: "#fff", fontSize: 16.5, fontWeight: 700, fontFamily: NLT.FONT }}>
+        {pick.length ? `🖨 Print the bonding sheet${width ? ` · ${width} mm` : ""} · ${pick.length} order${pick.length === 1 ? "" : "s"} · ${fmt(pickedNow)} box${Math.round(pickedNow) === 1 ? "" : "es"}${pickedLater > 0 ? ` + ${fmt(pickedLater)} tomorrow` : ""}` : "Tick the main order"}</button>
+    </div></div></div>, document.body);
+}
+
 function NLSchedule({ data, setData, initialTab = "orders", initialLine = "all" }) {
   const now = usePlanClock();
   const r = useMemo(() => orderFinishDates(data, now), [data, now]);
@@ -33378,6 +33475,7 @@ function NLSchedule({ data, setData, initialTab = "orders", initialLine = "all" 
   const [day, setDay] = useState(days[0]);
   const today = localDateKey(now);
   const [glist, setGlist] = useState(null);   // the day My glue list is open on
+  const [bprint, setBprint] = useState(false);   // bonding's Print for orders (15 Dec 2026)
   /* THE APP'S PLAN, OR DAVE'S (Chris, 13 Oct 2026: "a toggle that shows me what the application says to make first and
      foremost, and then when I flick the switch it shows me what to make for Dave's planner"). The glue lane only: the
      switch shows the plan worked out with Dave's cards glued the working day before each card (orderFinishDates with
@@ -33492,8 +33590,9 @@ function NLSchedule({ data, setData, initialTab = "orders", initialLine = "all" 
     {evaNext && evaDay && evaDay.makeReels > 0 && <div style={NLS.amberBox}>{new Date(`${day}T12:00:00`).toLocaleDateString("en-GB", { weekday: "long" })}'s own bonding needs {evaDay.rows.filter(x => x.make).map(x => `${x.make} ${x.die}`).join(", ")} — made yet?</div>}
     {eva.unseen.length > 0 && <div style={{ fontSize: 12.5, color: NL.SUB, marginTop: 8 }}>Made by their number but not on a bonding run yet: {eva.unseen.map(u => u.code).join(", ")}.</div>}
   </div>) : null;
-  const bondCard = (<div style={NLS.card} data-nls-bond>
+  const bondCard = (<div style={NLS.card} data-nls-bond>{bprint && <NLBondPrint data={data} onClose={() => setBprint(false)} />}
     <div style={{ display: "flex", alignItems: "center", gap: 8, color: "#D9482F", fontWeight: 600, fontSize: 15 }}><NLMIcon k="bond" color="#D9482F" /><span>Bonding · {new Date(`${day}T12:00:00`).toLocaleDateString("en-GB", { weekday: "long" })}</span><span style={{ marginLeft: "auto", fontSize: 12.5, color: NL.SUB, fontWeight: 500 }}>boxes{line === "bond" ? " · EVA die" : ""}</span></div>
+    <button data-nls-bond-print onClick={() => { nlHaptic(); setBprint(true); }} style={{ width: "100%", height: 44, marginTop: 10, borderRadius: 12, border: "1px solid #C9D3EA", background: "#F6F8FD", color: NL.NAVY, fontSize: 15, fontWeight: 700, fontFamily: NLT.FONT }}>🖨 Print for orders — what they can bond</button>
     {jobs.length === 0 && <div style={{ fontSize: 14, color: NL.SUB, marginTop: 8 }}>Nothing planned on bonding.</div>}
     {jobs.map((j, i) => { const st = new Date(j.start); const lbl = String(j.label || "").replace(/\s*\b(2-3pt|3-4pt|6pt|8pt)\b/i, "").trim(); const die = evaDieForSpec(j.label);
       return (<div key={i} style={blk} data-nls-job><span style={tcol}>{st < dayStart ? "cont." : nlsTime(st)}</span><MatrixFace spec={lbl} w={34} />
@@ -47459,11 +47558,11 @@ function DeskOrderV5({ data, setData, orderId, go, jumpToPacking, onPick, onBack
    reels in the rack"). Read from the same plan the cards are (orderMakePlan → lineNeeds), so the list and the card's number
    can't disagree. The glue list prints on the glue line's own sheet (glueSheetDoc, the one My glue list prints); the reels
    on orderReelsSheetDoc. Nothing here writes. */
-function orderStageLists(data, o, plan) {
+function orderStageLists(data, o, plan, E0 = null) {
   const name = (s) => String(s || "").replace(/\s*\(\d+(\.\d+)?m\)$/, "");
   const dieIdx = (label) => { const i = (ALL_GLUE_DIES || []).findIndex(d => d.label === label); return i < 0 ? 9999 : i; };
   const glueRate = (lineRate(data, "glue") || 11) * 60;   // metres an hour
-  let E = null; try { E = lineNeeds(data); } catch (e) { E = null; }
+  let E = E0; if (!E) { try { E = lineNeeds(data); } catch (e) { E = null; } }   /* one engine for many orders (Print for orders, bonding) */
   const partOf = (id) => (E && E.parts || []).find(x => x && x.id === id) || null;
   const reelOf = (code) => (E && E.reels || []).find(r => r && r.code === code) || null;
   const batchOf = (code) => (data.glueLineBatches || []).find(b => b && !b.deleted && String(b.batchNumber || "") === code) || null;
