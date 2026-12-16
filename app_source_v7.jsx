@@ -4,7 +4,7 @@ import { BOX_MATERIALS, CATALOGUE, setCustomers, setLineItems, setOvermakePct, s
 import { fmtMoneyTotals, currencyCode, compareSizes, dayStartMs, daysAgoLocal, fmtDay, fmtLogValue, fmtMoney, fmtSize, formatAgo, formatRuntime, medianOf, nowHHMM, sizeSortKey, sortChars, timeToMinutes, timestampFromUid, uid } from "./mx_format.js";
 import { spreadsheetText } from "./mx_sheet.js";
 import { LABEL_W_MM, LABEL_H_MM, labelDocWithOffset, LABEL_OFFSET_MAX_MM, defaultLabelItems, labelItemsFor, itemText, labelItemsDoc, labelLayoutProblems } from "./mx_labels.js";
-import { LABEL_MID_MM, LABEL_PARTS, LABEL_PART_COLOURS, LABEL_PART_CSS, labelSegments, textToWords, wordsToText, partsIn, pointsForms, withLabelChoices, labelPrefsFor, setBaseWordFor, rangeSamples, labelItemsDocMany, labelTidyList, tidiedItems, reelTemplate, baseWordFor, itemsWithoutPlus } from "./mx_labels.js";
+import { LABEL_MID_MM, LABEL_PARTS, LABEL_PART_COLOURS, LABEL_PART_CSS, labelSegments, textToWords, wordsToText, partsIn, pointsForms, withLabelChoices, labelPrefsFor, setBaseWordFor, rangeSamples, labelItemsDocMany, labelTidyList, tidiedItems, reelTemplate, baseWordFor, itemsWithoutPlus, reelLabelChoices } from "./mx_labels.js";
 import { BOX_LABEL_CSS, glueReelLabelDoc, reelOver, reelLabelItems, SHRINK_TO_FIT_JS, LABEL_TEMPLATE_DEFAULTS, LABEL_TEMPLATE_ORDER, baseWordRules, boxLabelDoc, boxLabelInner, extrusionReelLabelDoc, fillLine, labelFields, labelTemplate, templateIdFor } from "./mx_labels.js";
 import { CODE128_WIDTHS, code128Svg, code128Widths } from "./mx_barcode.js";
 import { classifyScan, decodeFrame, decodeRuns128, decodeRuns93 } from "./mx_scan.js";
@@ -627,7 +627,7 @@ const SUPABASE_ANON_KEY = "sb_publishable_ZVnaPefnAgf4KfrBFkCmzw_3GfhiAnY";
    on the Admin screen so it can be read out over the phone.
    BUMP THIS on every deploy — and version.txt is generated from it by the
    build, so bumping it here is the only place it needs doing. */
-const APP_VERSION = "2026-12-15.2";
+const APP_VERSION = "2026-12-16.1";
 
 // Single place the Supabase client is built, so the version header can't be
 // applied to the sign-in path and forgotten on the auto-reconnect path.
@@ -6000,6 +6000,9 @@ function CaseLabelPreview({ f, n, of = null, layout, pallet = null, extras = nul
 function labelsSimpleHere() { try { const v = localStorage.getItem("mxLabelsSimple"); if (v === "new") return true; if (v === "old") return false;
     if (window.__MX_TEST_MIRROR__ && localStorage.getItem("__mxRealDefaults") !== "1") return false; } catch (e) {}
   return DESK_ORDER_V5_LOGINS.includes(nlEmail()); }
+/* SCAN A REEL ONTO THE LABEL (admin, 16 Dec 2026) — on every login ("change Dave's PC too"); mxReelScanLabels "off" on a device goes
+   back to picking sizes only. */
+function reelScanLabelsHere() { try { return localStorage.getItem("mxReelScanLabels") !== "off"; } catch (e) { return true; } }
 /* LABELS (9 Nov 2026): one screen. The old "Label layouts" screen of {codes} is gone — a label is changed on the label itself,
    points / metres / reel are choices on the print screen, and the Centre word is picked on the size. */
 function LabelsHome({ data, setData }) {
@@ -6035,7 +6038,8 @@ function BoxLabelStudio({ data, setData }) {
   const [code, setCode] = useState(""); const [count, setCount] = useState(1); const [source, setSource] = useState(""); const [msg, setMsg] = useState(null);
   /* a scan with a size open is this label's code (third review item 43 — Print labels listens for the scanner) */
   const sizeOpenRef = useRef(null); sizeOpenRef.current = size;
-  useEffect(() => { const h = (e) => { const d = e.detail || {}; if (d.handled || !sizeOpenRef.current) return; const t = String(d.text || "").trim().toUpperCase(); if (!t) return;
+  useEffect(() => { const h = (e) => { const d = e.detail || {}; if (!d.handled && reelScanRef.current && reelScanRef.current(d.text)) { d.handled = true; d.notice = null; return; }   // a reel: its size goes on the label (16 Dec 2026)
+      if (d.handled || !sizeOpenRef.current) return; const t = String(d.text || "").trim().toUpperCase(); if (!t) return;
       d.handled = true; d.notice = null; setCode(t); setSource("Scanned"); setMsg(null); };
     window.addEventListener("mx-scan", h); return () => window.removeEventListener("mx-scan", h); }, []);
   /* THE NEXT CODE WHEN A SIZE IS PICKED (admin, 5 Nov 2026: "I want the next batch code to be present on labels when
@@ -6064,6 +6068,47 @@ function BoxLabelStudio({ data, setData }) {
     const rr = reelForms.has(name) ? lastReelRun(name) : null, br = lastRun(name);
     return reelForms.has(name) && (onlyReels || (!!rr && (!br || String(rr.date || "") >= String(br.date || "")))); };
   const open = (name) => { setSize(name); resetChoices(); const asReel = autoReel(name); setNormForm(asReel ? "reel" : "box"); fill(name, asReel); };
+  /* ---- SCAN A REEL OFF THE REEL RACK (admin, 16 Dec 2026: "can we scan reels off the rack that then put that reels size onto the
+     label"). A scanned (or typed) reel opens its own size: the range is the reel's, changed with a tap to any range that has the
+     size; the points are asked only when the size comes in more than one; how many labels is what's left on the reel over the
+     box metres. More reels scanned wait in line, and printing brings the next one up with the next box code. Before this, a
+     reel scanned with a size open went into the Box code box. */
+  const reelOn = reelScanLabelsHere();
+  const [rq, setRq] = useState([]);              // [{ code, range, name, printed: [{ n, box }] }]
+  const [rNow, setRNow] = useState(null);        // { code, range, name, again }
+  const [rNote, setRNote] = useState(null); const [rType, setRType] = useState(""); const [rNext, setRNext] = useState(null);
+  const reelCard = (code) => { const b = (data.glueLineBatches || []).find(g => g && !g.deleted && String(g.batchNumber || "").trim().toUpperCase() === code); if (!b) return null;
+    const st = reelState(b, { used: reelUsedByCode(data.bondingRuns || [], data.ncrs || []), scrapped: scrappedReelCodes(data.ncrs || []) });
+    return { b, st, choices: reelLabelChoices(data.products, b, LS_RANGES) }; };
+  const rCards = useMemo(() => new Map(rq.map(x => [x.code, reelCard(x.code)])), [rq, data.glueLineBatches, data.bondingRuns, data.ncrs, data.products]);   // eslint-disable-line
+  const rCard = rNow ? rCards.get(rNow.code) || null : null;
+  const rNames = rCard ? (rCard.choices.find(c => c.range === rNow.range) || { names: [] }).names : [];
+  /* bring a reel up: the range asked for, else the one it was left on, else its own; the size opens when there's one to open */
+  const reelUpNow = (code, { range: r0 = null, name: n0 = null, again = null } = {}) => { const c = reelCard(code); if (!c || !c.choices.length) return;
+    const kept = rq.find(x => x.code === code) || {}; const r = r0 || kept.range || c.choices[0].range, names = (c.choices.find(x => x.range === r) || c.choices[0]).names;
+    const name = n0 || (!r0 && kept.name) || (names.length === 1 ? names[0] : null);
+    setRNow({ code, range: r, name, again }); setRq(q => q.map(x => x.code === code ? { ...x, range: r, name } : x)); setRange(r); setQ(""); setRNote(null); setMsg(null);
+    if (!name) { setSize(null); setCode(""); return; }
+    open(name);
+    if (again) { setCode(again); setSource("The code these labels went out with — for a few more"); return; }
+    /* boxes logged today off THIS reel with no labels yet keep their own code; another reel's don't lend it theirs */
+    const lr = lastRun(name); if (lr && String(lr.date || "") === todayISO() && String(lr.baselineBatchCode || "").toUpperCase() !== code) { setCode(nextCode); setSource("Next code for today — or type a different one"); } };
+  const reelScan = (raw) => { if (!reelOn) return false; const t = String(raw || "").trim().toUpperCase(); if (!t) return false;
+    const known = (c) => (data.glueLineBatches || []).some(g => g && !g.deleted && String(g.batchNumber || "").trim().toUpperCase() === c);
+    const code = known(t) ? t : known(`PBL${t}`) ? `PBL${t}` : null;
+    if (!code) { if ([...(data.extrusion1 || []), ...(data.extrusion2 || [])].some(e => e && !e.deleted && String(e.batchNumber || "").trim().toUpperCase() === t)) { setRNote({ code: t, why: "extruded" }); return true; }
+      if (/^P[BP]L/.test(t)) { setRNote({ code: t, why: "unknown" }); return true; } return false; }
+    if (edit) { setMsg(`Finish changing this label first, then scan ${code} again.`); return true; }
+    const c = reelCard(code); if (!c.choices.length) { setRNote({ code, why: "nosize", size: c.b.productSize }); return true; }
+    if (!c.st.usable) { setRNote({ code, why: c.st.why, size: c.b.productSize }); return true; }
+    reelAdd(code); return true; };
+  const reelAdd = (code) => { setRNote(null); setRType(""); const had = rqRef.current.some(x => x.code === code); if (!had) { rqRef.current = [...rqRef.current, { code, printed: [] }]; setRq(rqRef.current); }
+    if (!rNowRef.current) { rNowRef.current = { code }; setRNext(code); } };
+  const rNowRef = useRef(null); rNowRef.current = rNow || (rNext ? { code: rNext } : null); const rqRef = useRef([]); rqRef.current = rq; const reelScanRef = useRef(null); reelScanRef.current = reelScan;
+  useEffect(() => { if (rNext) { const c = rNext; setRNext(null); reelUpNow(c); } }, [rNext]);   // eslint-disable-line — after the print is recorded, so the next code has moved on
+  const reelPrinted = (n, box) => { if (!rNow) return; const q = rq.map(x => x.code === rNow.code ? { ...x, printed: [...x.printed, { n, box }] } : x); setRq(q);
+    const nx = q.find(x => !x.printed.length); setRNow(null); if (nx) setRNext(nx.code); else { setSize(null); setCode(""); setCount(1); } };
+  const reelsClear = () => { setRq([]); setRNow(null); setRNext(null); setRNote(null); setSize(null); setCode(""); setCount(1); setMsg(null); };
   const isReel = !!size && form === "reel";
   const tplId = size ? templateIdFor(size, null) : "pxplus";
   const tpl = labelTemplate(rows, tplId);
@@ -6084,6 +6129,9 @@ function BoxLabelStudio({ data, setData }) {
   const otherNum = Number(String(otherM).replace(",", "."));
   const curM = otherOn ? (otherNum > 0 ? Math.round(otherNum * 100) / 100 : null) : (reelM != null ? reelM : normM);
   const reelMetres = isReel ? curM : null;
+  /* how many labels a scanned reel wants: what's left on it over the metres on the label — follows Box 24 / 27 / Reel 45 */
+  const rLabels = rCard && rNow.name && curM > 0 && rCard.st.left > 0 ? Math.max(1, Math.floor(rCard.st.left / curM + 1e-9)) : null;
+  useEffect(() => { if (!rNow || !rNow.name || size !== rNow.name) return; if (rNow.again) { setCount(1); return; } if (/^The (box|reel) run logged today/.test(source)) return; if (rLabels) setCount(rLabels); }, [rNow, size, curM, isReel]);   // eslint-disable-line
   const ptShow = (p) => { const pf = pointsForms(p); return pf ? pf.points : ""; };
   const changes = size ? [form !== normForm ? (isReel ? "Reel" : "Box") : null, curPt && curPt !== normPt ? ptShow(curPt) : null, curM && curM !== normM ? `${curM} m` : null].filter(Boolean) : [];
   const keptHere = !!prefs && ((prefs.pt || catPt) === curPt) && (!!prefs.reel === isReel) && ((prefs.metres || catM) === curM);
@@ -6163,18 +6211,19 @@ function BoxLabelStudio({ data, setData }) {
       setMsg(null); setClash({ code: clean, other: labOther.size, when, next: nextCode }); return; }
     setClash(null);
     const overSay = over ? ` — ${clean} given to ${size}: the ${labOther.size} labels were wrong` : "", overAfter = over ? { override: true, replaces: labOther.size } : {};
+    const offSay = rNow ? ` — off ${rNow.code}` : "", offAfter = rNow ? { glueReel: rNow.code } : {};   // which reel the label was scanned from
     if (other && !window.confirm(`${clean} is already on ${other.productSize}. Print it on ${size} anyway?`)) return;
     const ptLog = curPt && curPt !== catPt ? curPt : null, said = changes.length ? ` (${changes.join(", ")})` : "";
     if (isReel) { if (!(curM > 0)) return; nlHaptic && nlHaptic();
       printLabelDoc(reelDoc(size, clean, curM, count, once || saved.items || null, curPt));
-      if (setData) setData(prev => ({ ...prev, ...appendLog(prev, { action: "box_labels_printed", entity: "bondingRun", entityId: clean, summary: `Reel labels printed: ${count} × ${clean} — ${size} (${curM} m reels${ptLog ? `, ${ptShow(ptLog)}` : ""})${overSay}`,
-        after: { size, code: clean, count, reel: true, metres: curM, pt: ptLog, items: once || null, ...overAfter } }) }));
+      if (setData) setData(prev => ({ ...prev, ...appendLog(prev, { action: "box_labels_printed", entity: "bondingRun", entityId: clean, summary: `Reel labels printed: ${count} × ${clean} — ${size} (${curM} m reels${ptLog ? `, ${ptShow(ptLog)}` : ""})${offSay}${overSay}`,
+        after: { size, code: clean, count, reel: true, metres: curM, pt: ptLog, items: once || null, ...offAfter, ...overAfter } }) }));
     } else { nlHaptic && nlHaptic(); const its = once || saved.items;
       printLabelDoc(its ? labelItemsDoc(its, { ...f, code: clean }, count) : boxLabelDoc(tpl, { ...f, code: clean }, count));
-      if (setData) setData(prev => ({ ...prev, ...appendLog(prev, { action: "box_labels_printed", entity: "bondingRun", entityId: clean, summary: `Box labels printed: ${count} × ${clean} — ${size}${said ? ` — this print${said}` : ""}${overSay}`,
-        after: { size, code: clean, count, items: once || null, pt: ptLog, metres: curM !== boxM ? curM : null, ...overAfter } }) })); }
+      if (setData) setData(prev => ({ ...prev, ...appendLog(prev, { action: "box_labels_printed", entity: "bondingRun", entityId: clean, summary: `Box labels printed: ${count} × ${clean} — ${size}${said ? ` — this print${said}` : ""}${offSay}${overSay}`,
+        after: { size, code: clean, count, items: once || null, pt: ptLog, metres: curM !== boxM ? curM : null, ...offAfter, ...overAfter } }) })); }
     const n = count, wasReel = isReel; if (once) setOnce(null); setLastPick(null); setExtra(1);
-    if (form !== normForm) fill(size, normForm === "reel"); resetChoices();
+    if (form !== normForm) fill(size, normForm === "reel"); resetChoices(); reelPrinted(n, clean);
     setMsg(`Sent ${n} ${wasReel ? "reel " : ""}label${n === 1 ? "" : "s"} for ${clean}${wasReel ? ` (${curM} m)` : ""} to the printer. Recorded.${over ? ` ${clean} is ${size} from now on.` : ""}${changes.length ? " The next one prints as normal." : ""}`); };
   const clashCard = clash && clash.code === clean ? (<div data-ls-clash={clash.code} style={{ gridColumn: "1 / -1", background: "#FFF4E0", border: "1px solid #E8C77A", borderRadius: 12, padding: "10px 12px", marginTop: 8, fontSize: 14 }}>
     <div><b>{clash.code}</b> was printed for <b>{clash.other}</b>{clash.when ? ` (${clash.when})` : ""}. One code goes on one size.</div>
@@ -6263,7 +6312,7 @@ function BoxLabelStudio({ data, setData }) {
     if (lost.length && !window.confirm(`${lost.map(k => LABEL_PARTS[k][0]).join(", ")} won't fill in by itself any more — what's typed in its place prints on every label this is saved for. Keep it?`)) return;
     begin(); change(sel, { text: next, literal: false }); setWords(null); };
   const choicesPane = size && !edit && <div data-ls-choices style={{ ...pane, padding: "12px 14px" }}><div style={head}>FOR THIS PRINT — NO NEED TO CHANGE THE LABEL</div>
-    <div style={{ display: "grid", gridTemplateColumns: wide ? "120px 1fr" : "1fr", gap: "10px 12px", alignItems: "center" }}>
+    <div style={{ display: "grid", gridTemplateColumns: wide && !rCard ? "120px 1fr" : "1fr", gap: "10px 12px", alignItems: "center" }}>
       <b style={{ fontSize: 15 }}>Box or reel</b>
       <div data-ls-form-switch role="group" aria-label="Box or reel" style={{ display: "inline-flex", justifySelf: "start", background: "#E4E8F0", borderRadius: 12, padding: 3 }}>
         {/* A 27 m BOX AS WELL (admin, 12 Dec 2026, on Exceed 7.00 x 5.00mm: "Make an option for a box that's 27m"). The size's own
@@ -6272,7 +6321,7 @@ function BoxLabelStudio({ data, setData }) {
           ["reel", null, `Reel${sizeReelM ? ` · ${sizeReelM} m` : ""}`]].map(([k, m, l]) => { const lens = [boxM, prefs && !prefs.reel ? Number(prefs.metres) || null : null, 27].filter(x => x > 0);
           const on = k === "reel" ? form === "reel" : form === "box" && (m == null ? !lens.includes(curM) || otherOn : !otherOn && curM === m);
           return <button key={`${k}${m || ""}`} data-ls-form={k} data-ls-box-m={m || undefined} aria-pressed={on} onClick={() => { if (form !== k) { setOnce(null); fill(size, k === "reel"); } if (k === "box" && m) { setOtherOn(false); setReelM(m); setMsg(null); } }}
-          style={{ height: 40, padding: "0 18px", borderRadius: 10, border: 0, background: on ? "#fff" : "transparent", color: on ? NL.NAVY : NL.SUB, fontWeight: 600, fontSize: 15, fontFamily: NLT.FONT, boxShadow: on ? "0 1px 3px rgba(27,43,107,.18)" : "none" }}>{l}</button>; })}</div>
+          style={{ height: 40, padding: rCard ? "0 12px" : "0 18px", ...(rCard ? { whiteSpace: "nowrap" } : {}), borderRadius: 10, border: 0, background: on ? "#fff" : "transparent", color: on ? NL.NAVY : NL.SUB, fontWeight: 600, fontSize: 15, fontFamily: NLT.FONT, boxShadow: on ? "0 1px 3px rgba(27,43,107,.18)" : "none" }}>{l}</button>; })}</div>
       {usesPt && <><b style={{ fontSize: 15 }}>Points</b>
         <div style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center" }}>
           {[...new Set(["2-3", "3-4", "6pt", "8pt", catPt, normPt].filter(Boolean))].map(p => { const on = !ptOtherOn && curPt === p; return <button key={p} data-ls-pt={p} aria-pressed={on} onClick={() => { setPtOtherOn(false); setQPt(p); setMsg(null); }} style={chipS(on)}>
@@ -6294,12 +6343,46 @@ function BoxLabelStudio({ data, setData }) {
       <span>{changes.length ? <>Changed for this print: {changes.join(" · ")}. The next one prints as normal.</> : <>This size is kept as {prefsSay(prefs)} — set here, not in the catalogue.</>}</span>
       <label style={{ display: "inline-flex", alignItems: "center", gap: 8, color: NL.INK, cursor: "pointer" }}><input type="checkbox" data-ls-keep-size checked={keptHere} onChange={keepChoices} style={{ width: 20, height: 20 }} />Keep for this size</label></div>}
   </div>;
+  /* the scanned reel, across the top */
+  const reelUp = !!rCard && !edit;
+  const dayShort = (d) => { try { return new Date(`${String(d).slice(0, 10)}T12:00:00`).toLocaleDateString("en-GB", { day: "numeric", month: "short" }); } catch (e) { return ""; } };
+  const noteSay = rNote && ({ extruded: " is an extruded reel — it hasn't been through the glue line, so it has no box label yet.", unknown: " isn't on the system, so its size isn't known. Check the code, or pick the size by hand.",
+    nosize: ` is ${rNote.size || "a size"} — that isn't in the catalogue, so pick the size by hand.`, ncr: ` (${rNote.size}) is on the NCR log as scrap.` }[rNote.why] || ` (${rNote.size}) is down as finished.`);
+  const linkS = { border: 0, background: "none", padding: 0, height: 36, color: NL.NAVY, fontSize: 14, fontWeight: 600, textDecoration: "underline", fontFamily: NLT.FONT };
+  const reelPane = reelOn && !edit && (<div data-ls-reelscan style={{ ...pane, marginBottom: 12, padding: "14px 16px", border: `2px solid ${NL.NAVY}` }}>
+    <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
+      <div style={{ flex: "1 1 300px", minWidth: 0 }}>{!rCard ? <><div style={{ fontSize: 20, fontWeight: 700 }}>{rq.length ? "All printed" : "Scan a reel off the reel rack"}</div>
+          <div style={{ fontSize: 14.5, color: NL.SUB, marginTop: 2 }}>{rq.length ? "Scan the next reel when you're ready, or tap one below for a few more labels." : "Its size goes on the label. Scan more than one and they wait in line."}</div></>
+        : <><div style={{ display: "flex", alignItems: "baseline", gap: "2px 12px", flexWrap: "wrap" }}><span data-rs-size style={{ fontSize: wide ? 26 : 22, fontWeight: 700 }}>{rCard.b.productSize}</span><span data-rs-code style={{ fontFamily: "Menlo, monospace", fontSize: 15.5, fontWeight: 700, color: NL.SUB }}>{rNow.code}</span></div>
+          <div data-rs-facts style={{ fontSize: 14.5, color: NL.SUB, marginTop: 3 }}>{rCard.st.usable ? <>{Math.round(rCard.st.left).toLocaleString("en-GB")} m left on the reel{rLabels ? <> = <b style={{ color: NL.INK }}>{rLabels} {isReel ? (rLabels === 1 ? "reel" : "reels") : rLabels === 1 ? "box" : "boxes"}</b> at {curM} m</> : null}</> : "Down as finished"}{rCard.b.date ? (reelGluedToday(rCard.b) ? " · glued today, ready tomorrow" : ` · glued ${dayShort(rCard.b.date)}`) : ""}</div></>}</div>
+      <form onSubmit={e => { e.preventDefault(); const t = rType.trim().toUpperCase(); if (t && !reelScan(t)) setRNote({ code: t, why: "unknown" }); }} style={{ display: "flex", gap: 8, flex: wide ? "none" : "1 1 100%" }}>
+        {isPhoneScreen() && <button type="button" data-rs-cam onClick={() => { nlHaptic && nlHaptic(); window.__mxOpenScanner && window.__mxOpenScanner(); }} style={{ height: 48, padding: "0 16px", borderRadius: 12, border: 0, background: NL.OR, color: "#fff", fontSize: 16, fontWeight: 700, fontFamily: NLT.FONT, flex: "1 1 auto" }}>Scan a reel</button>}
+        <input data-rs-type value={rType} onChange={e => setRType(e.target.value.toUpperCase())} aria-label="Reel code" placeholder={isPhoneScreen() ? "or type it" : rCard ? "scan or type the next" : "or type the reel code"} autoCorrect="off" autoCapitalize="characters" spellCheck="false"
+          style={{ width: isPhoneScreen() ? 118 : 200, height: 48, boxSizing: "border-box", borderRadius: 12, border: "1px solid #CBD2DC", padding: "0 12px", fontSize: 16, fontFamily: NLT.FONT, color: NL.INK }} />
+        {(rType || !isPhoneScreen()) && <button type="submit" data-rs-add style={{ ...tool, height: 48 }}>Add</button>}</form>
+    </div>
+    {rNote && <div data-rs-note style={{ marginTop: 12, background: "#FFF6EC", border: "1px solid #F3D3AE", borderRadius: 10, padding: "10px 12px", fontSize: 14.5, color: "#7A3E06", display: "flex", flexWrap: "wrap", alignItems: "center", gap: 10, justifyContent: "space-between" }}>
+      <span style={{ flex: "1 1 240px" }}><b>{rNote.code}</b>{noteSay}</span>
+      {rNote.size && rNote.why !== "nosize" && <button data-rs-anyway onClick={() => reelAdd(rNote.code)} style={{ ...tool, fontSize: 14 }}>Use its size anyway</button>}
+      <button data-rs-note-ok onClick={() => setRNote(null)} style={{ ...tool, fontSize: 14 }}>OK</button></div>}
+    {rCard && (rCard.choices.length > 1 || rNames.length > 1) && <div style={{ display: "flex", flexWrap: "wrap", gap: "10px 24px", marginTop: 12, paddingTop: 12, borderTop: `1px solid ${NL.LINE}` }}>
+      {rCard.choices.length > 1 && <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8 }}><b style={{ fontSize: 15 }}>Label it as</b>
+        {rCard.choices.map(c => <button key={c.range} data-rs-range={c.range} aria-pressed={c.range === rNow.range} onClick={() => reelUpNow(rNow.code, { range: c.range })} style={chipS(c.range === rNow.range)}>{c.range}</button>)}</div>}
+      {rNames.length > 1 && <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8 }}><b data-rs-pt-ask style={{ fontSize: 15, color: rNow.name ? NL.INK : "#9A4A06" }}>{rNow.name ? "Points" : "Which points?"}</b>
+        {rNames.map(n => { const on = rNow.name === n; return <button key={n} data-rs-pt={n} aria-pressed={on} onClick={() => reelUpNow(rNow.code, { range: rNow.range, name: n })} style={{ ...chipS(on), ...(rNow.name ? {} : { border: "2px solid #E58A12", background: "#FFF6EC" }) }}>{labelFields({ productName: n }).points || n}</button>; })}</div>}</div>}
+    {(rq.length > 1 || (rq.length === 1 && !rCard)) && <div data-rs-queue style={{ display: "flex", flexWrap: "wrap", gap: 8, marginTop: 12, paddingTop: 12, borderTop: `1px solid ${NL.LINE}` }}>
+      {rq.map(x => { const c = rCards.get(x.code), on = !!rNow && rNow.code === x.code, done = x.printed.length > 0, lastP = x.printed[x.printed.length - 1];
+        return <button key={x.code} data-rs-q={x.code} data-rs-state={on ? "now" : done ? "printed" : "waiting"} onClick={() => { if (!on) reelUpNow(x.code, done ? { again: lastP.box } : {}); }} style={{ textAlign: "left", minHeight: 44, padding: "7px 12px", borderRadius: 10, border: on ? `2px solid ${NL.NAVY}` : "1px solid #DDE2EA", background: on ? "#E7EBF5" : done ? NL.OKBG : "#fff", fontFamily: NLT.FONT, color: NL.INK }}>
+          <b style={{ display: "block", fontSize: 14.5 }}>{x.name || (c && c.b.productSize) || x.code}</b><span style={{ fontSize: 12.5, color: done && !on ? NL.OK : NL.SUB, fontWeight: done && !on ? 600 : 400 }}>{on ? `${x.code} · on the label now` : done ? `✓ ${x.printed.reduce((t, p) => t + p.n, 0)} printed · ${lastP.box}` : `${x.code} · waiting`}</span></button>; })}</div>}
+    {rq.length > 0 && <button data-rs-clear onClick={reelsClear} style={{ ...linkS, marginTop: 8 }}>{rCard ? "Clear and pick a size by hand" : "Clear the list"}</button>}
+  </div>);
   return (<div data-ls style={{ fontFamily: NLT.FONT, color: NL.INK }}>
+    {reelPane}
     {tidy.length > 0 && <div data-ls-tidy-pane style={{ ...pane, marginBottom: 12, borderColor: "#F3D3AE", background: "#FFF8EE", display: "flex", flexWrap: "wrap", gap: 12, justifyContent: "space-between", alignItems: "center" }}>
       <div style={{ minWidth: 0 }}><b style={{ fontSize: 15.5 }}>{tidy.length} label layout{tidy.length === 1 ? " needs" : "s need"} tidying</b>
         {tidy.map(t => <div key={t.id} style={{ fontSize: 13, color: NL.SUB, marginTop: 2 }}>{t.name} — {t.why}</div>)}</div>
       <button data-ls-tidy onClick={doTidy} style={{ height: 44, padding: "0 18px", borderRadius: 10, border: 0, background: NL.NAVY, color: "#fff", fontWeight: 700, fontSize: 14.5, fontFamily: NLT.FONT }}>Tidy {tidy.length === 1 ? "it" : "them"}</button></div>}
-    {pick && <div data-ls-again style={{ ...pane, marginBottom: 12, display: "flex", flexWrap: "wrap", alignItems: "center", gap: 14, borderColor: "#C9D3EA", background: "#F6F8FD" }}>
+    {pick && !reelUp && <div data-ls-again style={{ ...pane, marginBottom: 12, display: "flex", flexWrap: "wrap", alignItems: "center", gap: 14, borderColor: "#C9D3EA", background: "#F6F8FD" }}>
       <div style={{ flex: "1 1 260px", minWidth: 0 }}><div style={head}>{size ? `PRINT MORE OF THE LAST ${size.toUpperCase()} LABEL` : "PRINT MORE OF THE LAST LABEL"}</div>
         <div style={{ display: "flex", alignItems: "baseline", gap: 10, flexWrap: "wrap", margin: "0 4px" }}>
           <span data-ls-again-code style={{ fontFamily: "Menlo, monospace", fontSize: 22, fontWeight: 700 }}>{pick.code}</span>
@@ -6315,7 +6398,7 @@ function BoxLabelStudio({ data, setData }) {
       {extraMsg && <div data-ls-again-msg style={{ flexBasis: "100%", fontSize: 13.5, color: "#1F7A4D", fontWeight: 600, margin: "0 4px" }}>{extraMsg}</div>}
     </div>}
     {/* LABELS OPEN ON SEARCH (audit item 8, 18 Oct 2026): one box finds a size in every range, and the sizes made lately sit under it */}
-    {labelsSimpleHere() && (() => {
+    {labelsSimpleHere() && !reelUp && (() => {
       const all = products.filter(n => !onlyReels || reelForms.has(n));
       const wds = String(findQ || "").toLowerCase().replace(/[×x]/g, " ").split(/\s+/).filter(Boolean);
       const hits = wds.length ? all.filter(n => { const h = n.toLowerCase(); return wds.every(w => h.includes(w)); }).slice(0, 12) : [];
@@ -6330,11 +6413,11 @@ function BoxLabelStudio({ data, setData }) {
           <div data-ls-recent style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>{made.map(n => chip(n, "data-ls-recent-size"))}</div></>}
       </div>);
     })()}
-    <div style={{ display: "grid", gridTemplateColumns: wide ? "220px 260px minmax(0, 1fr)" : "1fr", gap: 12, alignItems: "start" }}>
-      <div style={pane} data-ls-ranges><div style={head}>RANGES</div>
+    <div style={{ display: "grid", gridTemplateColumns: reelUp ? "minmax(0, 1fr)" : wide ? "220px 260px minmax(0, 1fr)" : "1fr", gap: 12, alignItems: "start" }}>
+      {!reelUp && <div style={pane} data-ls-ranges><div style={head}>RANGES</div>
         {ranges.map(([name, xs]) => <button key={name} data-ls-range={name} onClick={() => { setRange(name); setQ(""); }} style={{ display: "flex", width: "100%", justifyContent: "space-between", padding: "9px 12px", border: 0, borderRadius: 9, marginTop: 2, background: name === range ? NL.NAVY : "transparent", color: name === range ? "#fff" : NL.INK, fontFamily: NLT.FONT, fontSize: 15, fontWeight: name === range ? 600 : 500, textAlign: "left" }}>
-          <span>{name === range ? "▾ " : "▸ "}{name}</span><span style={{ opacity: 0.6 }}>{xs.length}</span></button>)}</div>
-      <div style={{ ...pane, background: "#F8F9FC", maxHeight: wide ? 620 : 320, overflowY: "auto" }} data-ls-sizes><div style={head}>{String(range).toUpperCase()} · SIZES</div>
+          <span>{name === range ? "▾ " : "▸ "}{name}</span><span style={{ opacity: 0.6 }}>{xs.length}</span></button>)}</div>}
+      {!reelUp && <div style={{ ...pane, background: "#F8F9FC", maxHeight: wide ? 620 : 320, overflowY: "auto" }} data-ls-sizes><div style={head}>{String(range).toUpperCase()} · SIZES</div>
         <input data-ls-search value={q} onChange={e => setQ(e.target.value)} placeholder="type a size…" style={{ width: "100%", boxSizing: "border-box", height: 38, borderRadius: 9, border: "1px solid #DDE2EA", padding: "0 10px", fontSize: 15, fontFamily: NLT.FONT, marginBottom: 6 }} />
         {reelForms.size > 0 && <div style={{ display: "flex", gap: 6, margin: "2px 0 8px", flexWrap: "wrap" }}>
           {[[false, "All sizes"], [true, "Sold as reels"]].map(([k, l]) => <button key={l} data-ls-only-reels={k ? "on" : "off"} aria-pressed={onlyReels === k} onClick={() => { setOnlyReels(k);
@@ -6344,10 +6427,10 @@ function BoxLabelStudio({ data, setData }) {
         {sizes.map(n => { const rf = reelForms.get(n); return <button key={n} data-ls-size={n} onClick={() => open(n)} style={{ display: "flex", alignItems: "center", gap: 8, width: "100%", textAlign: "left", padding: "8px 10px", border: 0, borderRadius: 7, background: n === size ? "#DCE5FA" : "transparent", color: n === size ? NL.NAVY : "#3B4660", fontWeight: n === size ? 700 : 500, fontFamily: NLT.FONT, fontSize: 14 }}>
           <span style={{ flex: "1 1 auto", minWidth: 0 }}>{n}</span>
           {rf && <span data-ls-reel-tag style={{ flex: "none", fontSize: 11.5, fontWeight: 600, color: NL.NAVY, background: "#E7EBF5", borderRadius: 999, padding: "2px 8px", whiteSpace: "nowrap" }}>Reel {rf.map(f => Number(f.metres)).filter(x => x > 0).join(" / ")} m</span>}</button>; })}
-        {!sizes.length && <div style={{ fontSize: 13, color: NL.SUB, padding: 8 }}>No size matches.</div>}</div>
-      <div style={{ display: "flex", flexDirection: "column", gap: 12, minWidth: 0 }}>
-      {choicesPane}
-      <div ref={boxRef} style={{ ...pane, minHeight: 230, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", background: "repeating-linear-gradient(0deg,#E7EAF0 0 1px,transparent 1px 24px),repeating-linear-gradient(90deg,#E7EAF0 0 1px,#F3F5F9 1px 24px)" }}>
+        {!sizes.length && <div style={{ fontSize: 13, color: NL.SUB, padding: 8 }}>No size matches.</div>}</div>}
+      <div style={reelUp && wide ? { display: "grid", gridTemplateColumns: size ? "minmax(0, 1.45fr) minmax(0, 1fr)" : "minmax(0, 1fr)", gap: 12, minWidth: 0, alignItems: "start" } : { display: "flex", flexDirection: "column", gap: 12, minWidth: 0 }}>
+      {reelUp && choicesPane ? <div style={wide ? { gridColumn: 2, gridRow: "1 / span 2", minWidth: 0 } : { order: 3 }}>{choicesPane}</div> : choicesPane}
+      <div ref={boxRef} style={{ ...pane, minHeight: reelUp && !size ? 150 : 230, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", background: "repeating-linear-gradient(0deg,#E7EAF0 0 1px,transparent 1px 24px),repeating-linear-gradient(90deg,#E7EAF0 0 1px,#F3F5F9 1px 24px)" }}>
         {size ? <>
           <style>{BOX_LABEL_CSS + LABEL_PART_CSS + ".lsl .lab{color:inherit}.lsl .lab svg rect{fill:currentColor}"}</style>
           {edit && <div style={{ alignSelf: "stretch", display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, flexWrap: "wrap", fontSize: 14 }}>
@@ -6365,7 +6448,7 @@ function BoxLabelStudio({ data, setData }) {
             {!isReel && <button data-ls-edit onClick={startEdit} style={{ ...lsTb, height: 40, padding: "0 16px", fontSize: 14.5 }}>Change the layout…</button>}
             {(((saved.from === "size") || (saved.from === "range" && admin && tplId !== "px")) || once) && <button data-ls-normal onClick={backToNormal} style={{ ...lsTb, height: 40, padding: "0 16px", fontSize: 14.5 }}>Back to normal</button>}
             {isReel && <span style={{ fontSize: 12.5, color: NL.SUB, alignSelf: "center" }}>A reel prints the size's box label with the reel's length, and REEL at the bottom. Change the layout from Box.</span>}</div>}</>
-          : <div style={{ fontSize: 15, color: NL.SUB, textAlign: "center", padding: 30 }}>Pick a range, then open a size.</div>}
+          : <div style={{ fontSize: 15, color: NL.SUB, textAlign: "center", padding: 30 }}>{reelUp ? "Pick the points and the label appears here." : "Pick a range, then open a size."}</div>}
       </div>
       {edit && size && !rangeCheck && <div data-ls-toolbar style={{ ...pane, padding: 14 }}>
         {!selItem ? <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
@@ -6422,9 +6505,10 @@ function BoxLabelStudio({ data, setData }) {
           <button data-ls-range-print onClick={printSamples} style={tool}>Print these {samples.length} to check</button>
           <button data-ls-range-save onClick={saveRange} style={{ ...tool, background: NL.NAVY, color: "#fff", border: 0 }}>Save for every {rangeWord} label</button></div>
       </div>}
-      {!edit && <div style={{ ...pane, display: "grid", gridTemplateColumns: wide ? "1.3fr 1fr 1fr" : "1fr", gap: 14, alignItems: "end" }} data-ls-side>
+      {!edit && !(reelUp && !size) && <div style={{ ...pane, display: "grid", gridTemplateColumns: wide ? "1.3fr 1fr 1fr" : "1fr", gap: 14, alignItems: "end" }} data-ls-side>
         <div><div style={head}>{isReel ? "REEL CODE" : "BOX CODE"}</div>
-          <input data-ls-code data-code-field value={code} disabled={!size} onChange={e => { setCode(e.target.value.toUpperCase()); setSource("Typed in"); setMsg(null); }} placeholder="e.g. I62812SDB"
+          <input data-ls-code data-code-field value={code} disabled={!size} onChange={e => { const v = e.target.value.toUpperCase().trim(); if (reelOn && /^P[BP]L/.test(v) && (data.glueLineBatches || []).some(g => g && !g.deleted && String(g.batchNumber || "").trim().toUpperCase() === v)) { setCode(c => String(c || "").replace(v, "")); reelScan(v); return; }   // a reel scanned with the cursor in here is still a reel (16 Dec 2026)
+              setCode(e.target.value.toUpperCase()); setSource("Typed in"); setMsg(null); }} placeholder="e.g. I62812SDB"
             style={{ width: "100%", boxSizing: "border-box", height: 48, borderRadius: 10, border: `2px solid ${other ? "#C8102E" : odd ? "#E58A12" : NL.NAVY}`, padding: "0 12px", fontFamily: "Menlo, monospace", fontSize: 21, fontWeight: 700, color: NL.INK, textTransform: "uppercase" }} />
           <div style={{ fontSize: 12.5, color: NL.SUB, marginTop: 6 }}>{source}</div>
           {other && <div data-ls-dupe style={{ fontSize: 13, color: "#B3261E", fontWeight: 600, marginTop: 6 }}>{clean} is already on {other.productSize} — check before printing.</div>}
@@ -6434,7 +6518,7 @@ function BoxLabelStudio({ data, setData }) {
             <button data-ls-minus onClick={() => setCount(c => Math.max(1, c - 1))} style={{ width: 42, height: 42, borderRadius: 21, border: 0, background: "#E4E8F0", fontSize: 22 }}>−</button>
             <input data-ls-count value={count} onChange={e => setCount(Math.max(1, Math.min(500, Math.round(Number(e.target.value.replace(/\D/g, "")) || 1))))} style={{ width: 70, height: 42, textAlign: "center", fontSize: 22, fontWeight: 700, border: "1px solid #DDE2EA", borderRadius: 10, fontFamily: NLT.FONT }} />
             <button data-ls-plus onClick={() => setCount(c => Math.min(500, c + 1))} style={{ width: 42, height: 42, borderRadius: 21, border: 0, background: "#E4E8F0", fontSize: 22 }}>+</button></div>
-          <div style={{ fontSize: 12.5, color: NL.SUB, marginTop: 6 }}>{isReel ? "one per reel made" : "one per box made"}</div></div>
+          <div style={{ fontSize: 12.5, color: NL.SUB, marginTop: 6 }}>{rCard && rCard.st.usable && !rNow.again ? "what's left on the reel gives" : isReel ? "one per reel made" : "one per box made"}</div></div>
         <button data-ls-print disabled={!size || !clean || (isReel && !(curM > 0))} onClick={print} style={{ alignSelf: "end", height: 56, borderRadius: 12, border: 0, background: !size || !clean || (isReel && !(curM > 0)) ? "#C5CBD6" : "#C8102E", color: "#fff", fontSize: 19, fontWeight: 700, fontFamily: NLT.FONT }}>Print {count} label{count === 1 ? "" : "s"}</button>
         {clashCard}
         {msg && <div data-ls-msg style={{ fontSize: 13.5, color: "#1F7A4D", fontWeight: 600, gridColumn: "1 / -1" }}>{msg}</div>}
