@@ -627,7 +627,7 @@ const SUPABASE_ANON_KEY = "sb_publishable_ZVnaPefnAgf4KfrBFkCmzw_3GfhiAnY";
    on the Admin screen so it can be read out over the phone.
    BUMP THIS on every deploy — and version.txt is generated from it by the
    build, so bumping it here is the only place it needs doing. */
-const APP_VERSION = "2026-12-19.1";
+const APP_VERSION = "2026-12-19.2";
 
 // Single place the Supabase client is built, so the version header can't be
 // applied to the sign-in path and forgotten on the auto-reconnect path.
@@ -35916,7 +35916,16 @@ function BondingEntrySteps({ form, setForm, availableBatches = [], allBondingRun
   const reelMatches = availableBatches
     .filter(b => !reelQuery || String(b.batchNumber || "").toUpperCase().includes(reelQuery.toUpperCase()) || looseSpecMatch(b.productSize, reelQuery))
     .slice(0, 12);
-  const pickReel = (b) => {
+  /* A REEL LOGGED UNDER A SIZE'S OLD NAME IS READ AS THE CATALOGUE'S SIZE (19 Dec 2026 — Dave's L61901SDB, AmeriKen WO-0067:
+     reel PBLL61707 was logged 17 Dec as "Speedy Crease 0.80 x 3.20mm 2-3pt (12mm)"; the size was renamed Speedy Crease Plus the
+     next day and the old name kept as an alias. The entry took the reel's words as they stood, so step 3 said "can't find this
+     order's line for this product" and sent all ten boxes to the shelf, and the save was refused as not in the catalogue). Where
+     the reel's name says its points and the catalogue knows that name exactly — as a product or as an alias — the entry takes
+     the catalogue's own name. A reel with no points on it is left as it is: which points is still asked. */
+  const reelCatName = (name) => { const n = String(name || "").trim(); if (!n || !ptOf(n)) return n;
+    try { const r = resolveProduct(data, n); return r && r.status === "exact" && r.product && r.product.displayName ? String(r.product.displayName) : n; } catch (e) { return n; } };
+  const pickReel = (b0) => {
+    const b = { ...b0, productSize: reelCatName(b0.productSize) };
     const dims = specDimensions(b.productSize);
     const m = String(b.productSize || "").match(/^(PX Plus|PX|Smart Formes|Phoenix XL|Speedy Crease|Ken|Ultra SR)\s+(.*)$/i);
     setForm(f => ({ ...f, baselineBatchCode: b.batchNumber,
@@ -35948,7 +35957,7 @@ function BondingEntrySteps({ form, setForm, availableBatches = [], allBondingRun
      the reel's. The range is kept when only the carton family differs (a PX Plus reel run as Smart Formes). */
   const reelOnFile = form.baselineBatchCode ? ((data && data.glueLineBatches) || []).find(g => g && !g.deleted
     && String(g.batchNumber || "").trim().toUpperCase() === String(form.baselineBatchCode).trim().toUpperCase()) : null;
-  const reelSize = reelOnFile ? String(reelOnFile.productSize || "").trim() : "";
+  const reelSize = reelOnFile ? reelCatName(reelOnFile.productSize) : "";
   useEffect(() => {
     if (!reelSize) return;
     const want = specDimensions(reelSize).join("x"), have = specDimensions(spec).join("x");
@@ -37619,6 +37628,7 @@ function BondingLineView({ data, setData, jumpToPacking }) {
      and the catalogue has exactly one pt for this size in this range, that pt is the answer; two or more, the person is
      asked which. */
   const ptChoices = (f) => { if (f.pt || f.range === "Custom") return [];
+    if (SPEC_HAS_PT_RX.test(String(f.size || ""))) return [];   /* the size says its points already — nothing to ask (19 Dec 2026) */
     const reel = String(f.packageType || "Box").toLowerCase() === "reel";
     return ["2-3pt", "3-4pt", "6pt", "8pt"].filter(pt => { try { return !!formIdFor(data, buildSpec({ ...f, pt, metersPerBox: "" }), { reel }); } catch (e) { return false; } }); };
   const withPt = (f) => { const c = ptChoices(f); return c.length === 1 ? { ...f, pt: c[0] } : f; };
@@ -37761,9 +37771,14 @@ function BondingLineView({ data, setData, jumpToPacking }) {
     }
     return "";
   };
+  const SPEC_HAS_PT_RX = /(?:^|\s)(?:\d-\d\s*pt|\d{1,2}\s*pt)(?=\s|$)/i;
   const buildSpec = (f) => {
     let spec = f.range === "Custom" ? String(f.size || "").trim() : `${f.range} ${String(f.size || "").trim()}`;
-    if (f.pt && !spec.includes(f.pt)) spec += ` ${f.pt}`;
+    /* A SIZE THAT ALREADY SAYS ITS POINTS IS NOT GIVEN A SECOND (19 Dec 2026 — Dave's L61901SDB: reel PBLL61707 was logged as
+       "Speedy Crease 0.80 x 3.20mm 2-3pt (12mm)", the pt field said 3-4pt, and the entry became "… 2-3pt (12mm) 3-4pt (24m)",
+       which is no product: refused as not in the catalogue, ten boxes offered to stock instead of their case). The size came
+       off the reel; the pt field can be left over from the run before. Where the size carries points, those stand. */
+    if (f.pt && !spec.includes(f.pt) && !SPEC_HAS_PT_RX.test(spec)) spec += ` ${f.pt}`;
     /* Write the METREAGE SUFFIX, like order lines do.
        Of 288 boxes in the live data not one carried "(24m)"; 154 of 158 order
        lines did. Same product, two spellings, and both landed on the same pick
