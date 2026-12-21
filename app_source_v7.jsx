@@ -627,7 +627,7 @@ const SUPABASE_ANON_KEY = "sb_publishable_ZVnaPefnAgf4KfrBFkCmzw_3GfhiAnY";
    on the Admin screen so it can be read out over the phone.
    BUMP THIS on every deploy — and version.txt is generated from it by the
    build, so bumping it here is the only place it needs doing. */
-const APP_VERSION = "2026-12-19.2";
+const APP_VERSION = "2026-12-21.1";
 
 // Single place the Supabase client is built, so the version header can't be
 // applied to the sign-in path and forgotten on the auto-reconnect path.
@@ -33221,7 +33221,9 @@ function NLGlueList({ data, setData, plan, now, days, startDay, onClose }) {
   /* PRINT FOR THE GLUE LINE (9 Oct 2026): the day's list as it stands, or every size chosen orders still want glued */
   const boxesOf = (size, id) => demand.filter(x => x.size === size && x.orderId === id).reduce((t, x) => t + (Number(x.boxes) || 0), 0);
   const fullName = (id) => { const o = (data.orders || []).find(x => x.id === id); return o ? String(o.customer || "") : ""; };
-  const sheetOrders = (size, ids) => { const s = sizeRow(size); return ids.map(id => ({ id, customer: fullName(id), metres: s ? (s.orders.get(id) || 0) : 0, boxes: boxesOf(size, id) })); };
+  const sumOf = (size, id, f) => demand.filter(x => x.size === size && x.orderId === id).reduce((t, x) => t + (Number(x[f]) || 0), 0);
+  /* the order's whole need and what's already on reels go on the sheet with the metres (admin, 21 Dec 2026 — never just the part left to glue) */
+  const sheetOrders = (size, ids) => { const s = sizeRow(size); return ids.map(id => ({ id, customer: fullName(id), metres: s ? (s.orders.get(id) || 0) : 0, boxes: boxesOf(size, id), wants: sumOf(size, id, "need"), onRack: sumOf(size, id, "onRack") })); };
   /* A WIDTH AS WELL AS ORDERS (admin, 30 Nov 2026: "I want to be able to plan a 12mm day completing products from 4 orders on the glue
      line, currently it just prints out all four orders … make it so that I can select 7/10/12 as well as orders"). The width is the
      die's (12 x … dies run 12 mm, 10 x … 10 mm, the rest 7 mm, O/S with them); a size with no die goes by its own width. */
@@ -33461,10 +33463,12 @@ function NLBondPrint({ data, onClose }) {
     const sizes = new Map(), glue = [];
     for (const [id, plan] of plans) { const o = (data.orders || []).find(x => x && x.id === id); if (!o || !plan) continue;
       let L = null; try { L = orderStageLists(data, o, plan, E); } catch (e) { problems.push(`${id}: its list couldn't be worked out (${String((e && e.message) || e)}).`); continue; }
-      for (const r of L.reelRows) { const n = (Number(r.boxes) || 0) + (Number(r.later) || 0); if (!(n > 0)) continue;
+      /* every size the order still needs, not just what bonds now (admin, 21 Dec 2026) — what waits on the glue line is on its row */
+      for (const r of L.reelRows) { const n = (Number(r.boxes) || 0) + (Number(r.later) || 0); if (!(n > 0) && !(Number(r.glue) > 0)) continue;
         if (!sizes.has(r.label)) sizes.set(r.label, { key: r.label, label: r.label, width: widthMmFor(r.label), guessed: false, orders: new Map() });
-        const z = sizes.get(r.label); const cur = z.orders.get(id) || { now: 0, later: 0, reels: [] };
-        cur.now += Number(r.boxes) || 0; cur.later += Number(r.later) || 0; for (const x of r.reels) if (!cur.reels.some(y => y.code === x.code)) cur.reels.push(x);
+        const z = sizes.get(r.label); const cur = z.orders.get(id) || { now: 0, later: 0, need: 0, glue: 0, glueM: 0, reels: [] };
+        cur.now += Number(r.boxes) || 0; cur.later += Number(r.later) || 0; cur.need += Number(r.need) || n; cur.glue += Number(r.glue) || 0; cur.glueM += Number(r.glueM) || 0;
+        for (const x of r.reels) if (!cur.reels.some(y => y.code === x.code)) cur.reels.push(x);
         z.orders.set(id, cur); z.guessed = z.guessed || !!r.guessed; }
       for (const g of L.glueRows) if (Number(g.boxes) > 0) glue.push({ id, label: g.label, width: widthMmFor(g.label), boxes: Number(g.boxes) || 0 }); }
     return { sizes: [...sizes.values()], glue, problems }; }, [data]);
@@ -33473,7 +33477,7 @@ function NLBondPrint({ data, onClose }) {
   const fullName = (id) => { const o = (data.orders || []).find(x => x.id === id); return o ? String(o.customer || "") : ""; };
   const sizesIn = base.sizes.filter(z => inWidth(z.width));
   const boxesOf = (id, keys) => sizesIn.reduce((t, z) => { if (keys && !keys.has(z.key)) return t; const v = z.orders.get(id); return t + (v ? v.now + v.later : 0); }, 0);
-  const orders = useMemo(() => { const ids = new Set(); for (const z of sizesIn) for (const id of z.orders.keys()) ids.add(id);
+  const orders = useMemo(() => { const ids = new Set(); for (const z of sizesIn) for (const [id, v] of z.orders) if (v.now + v.later > 0) ids.add(id);
     return [...ids].sort((a, b) => String(a).localeCompare(String(b))); }, [base, width]);
   const sizesOf = (id) => new Set(sizesIn.filter(z => z.orders.has(id)).map(z => z.key));
   const mainId = pick[0] || null; const mainSizes = sizesOf(mainId);
@@ -33484,15 +33488,15 @@ function NLBondPrint({ data, onClose }) {
     return sizesIn.slice().sort((a, b) => wOrd(a.width) - wOrd(b.width) || a.label.localeCompare(b.label, "en", { numeric: true })).map(z => {
       const mine = ids.filter(id => z.orders.has(id) && (!allow.get(id) || allow.get(id).has(z.key))); if (!mine.length) return null;
       const reels = []; for (const id of mine) for (const r of z.orders.get(id).reels) if (!reels.some(x => x.code === r.code)) reels.push(r);
-      return { label: z.label, width: z.width, guessed: z.guessed, now: mine.reduce((t, id) => t + z.orders.get(id).now, 0), later: mine.reduce((t, id) => t + z.orders.get(id).later, 0),
-        orders: mine.map(id => ({ id, customer: fullName(id), now: z.orders.get(id).now, later: z.orders.get(id).later })), reels }; }).filter(Boolean); };
+      const sum = (f) => mine.reduce((t, id) => t + (Number(z.orders.get(id)[f]) || 0), 0);
+      return { label: z.label, width: z.width, guessed: z.guessed, now: sum("now"), later: sum("later"), need: sum("need"), glue: sum("glue"), glueM: sum("glueM"),
+        orders: mine.map(id => { const v = z.orders.get(id); return { id, customer: fullName(id), now: v.now, later: v.later, need: v.need, glue: v.glue, glueM: v.glueM }; }), reels }; }).filter(Boolean); };
   const picked = items(pick); const pickedNow = picked.reduce((t, x) => t + x.now, 0), pickedLater = picked.reduce((t, x) => t + x.later, 0);
   const print = () => { if (!pick.length) return; nlHaptic();
-    const want = new Set(pick); const allow = new Map(pick.map(id => [id, allowedFor(id)]));
-    const notYet = base.glue.filter(g => want.has(g.id) && inWidth(g.width) && (!allow.get(g.id) || allow.get(g.id).has(g.label))).map(g => ({ ...g, customer: fullName(g.id) }));
     const alsoIds = pick.filter(id => allowedFor(id)), restIds = pick.filter(id => !allowedFor(id));
     const names = restIds.map(id => `${id} ${custName(id)}`).join(", ") + (alsoIds.length ? `, with ${alsoIds.map(id => `${id} ${custName(id)}`).join(", ")} on the same sizes` : "");
-    printLabelDoc(bondOrdersSheetDoc(picked, { title: `Bonding${width ? ` — ${width} mm` : ""} — ${names}`, sub: width ? `the ${width} mm sizes these orders can bond off the reel rack` : "what these orders can bond off the reel rack", notYet, problems: base.problems })); };
+    /* what waits on the glue line is on each size's own row now, so it isn't listed twice under the table */
+    printLabelDoc(bondOrdersSheetDoc(picked, { title: `Bonding${width ? ` — ${width} mm` : ""} — ${names}`, sub: width ? `the ${width} mm sizes these orders need, and what bonds off the reel rack now` : "what these orders need, and what bonds off the reel rack now", problems: base.problems })); };
   const head = { fontSize: 12, fontWeight: 700, letterSpacing: 1, color: NL.SUB };
   const card = { background: "#fff", border: `1px solid ${NL.LINE}`, borderRadius: 16 };
   const fmt = (n) => Math.round(Number(n) || 0).toLocaleString("en-GB");
@@ -47668,6 +47672,15 @@ function orderStageLists(data, o, plan, E0 = null) {
   const reelOf = (code) => (E && E.reels || []).find(r => r && r.code === code) || null;
   const batchOf = (code) => (data.glueLineBatches || []).find(b => b && !b.deleted && String(b.batchNumber || "") === code) || null;
   const day = (iso) => { try { const d = iso instanceof Date ? iso : new Date(String(iso).slice(0, 10) + "T12:00:00"); return isNaN(d) ? "" : d.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" }); } catch (e) { return ""; } };
+  /* WHAT THE ORDER NEEDS, SIZE BY SIZE (admin, 21 Dec 2026, WO-0067 0.40 x 1.20 O/S: the glue list said 5 and the reel rack list
+     said 5 while the order wanted 10 — "why would you only put what you can make not what you need to make on a final shop floor
+     list"). Every row on both lists leads with the order's whole need, then what's on reels now and what waits on the glue line. */
+  const needOf = new Map();
+  for (const x of (E && E.parts || [])) { if (!x || String(x.orderId) !== String(o.id) || x.glued === false) continue; const t = Number(x.toMake) || 0; if (!(t > 0)) continue;
+    const r = needOf.get(x.spec) || { need: 0, rack: 0, glue: 0, glueM: 0, reels: [] };
+    r.need += t; r.rack += Math.min(t, Number(x.boxesOnReels) || 0); r.glue += Number(x.boxesToGlue) || 0; r.glueM += Number(x.metresToGlue) || 0;
+    for (const u of (x.reels || [])) if (u && u.code && !r.reels.includes(u.code)) r.reels.push(u.code);
+    needOf.set(x.spec, r); }
   /* THE GLUE LIST — die by die, as the glue line runs it */
   const glueAll = (plan.glueItems || []);
   const glue = glueAll.filter(x => Number(x.metersNeeded) > 0).map(x => { const die = ((glueDiesForSpec(x.spec) || [])[0] || {}).label || "No glue die";
@@ -47676,11 +47689,12 @@ function orderStageLists(data, o, plan, E0 = null) {
     .sort((a, b) => dieIdx(a.die) - dieIdx(b.die) || a.gap - b.gap || a.label.localeCompare(b.label, "en", { numeric: true }));
   /* two lines of one size (an extra, a sample) are one row on the glue line */
   const glueRows = []; for (const g of glue) { const had = glueRows.find(r => r.spec === g.spec); if (had) { had.boxes += g.boxes; had.metres += g.metres; had.guessed = had.guessed || g.guessed; } else glueRows.push({ ...g }); }
+  for (const g of glueRows) { const n = needOf.get(g.spec); g.need = n ? n.need : g.boxes; g.rack = n ? n.rack : 0; g.rackReels = n ? n.reels : []; }
   const cant = glueAll.filter(x => !(Number(x.metersNeeded) > 0) && x.noLength).map(x => ({ orderId: o.id, spec: name(x.spec), boxes: Number(x.boxesNeeded) || 0, why: x.noForm ? "not in the catalogue" : "no box length on record" }));
   const notGlued = (plan.otherItems || []).map(x => ({ label: name(x.spec), boxes: Number(x.needed) || 0 }));
   let pd = null;
   const sheetItems = glueRows.map((g, i) => { const change = pd === g.die ? 5 : 20; pd = g.die;
-    return { n: i + 1, die: g.die, label: g.label, metres: g.metres, hours: g.metres / glueRate + change / 60, change, guessed: g.guessed, orders: [{ id: o.id, customer: o.customer || o.id, metres: g.metres, boxes: g.boxes }] }; });
+    return { n: i + 1, die: g.die, label: g.label, metres: g.metres, hours: g.metres / glueRate + change / 60, change, guessed: g.guessed, orders: [{ id: o.id, customer: o.customer || o.id, metres: g.metres, boxes: g.boxes, wants: g.need, onRack: g.rack, rackReels: g.rackReels }] }; });
   /* THE REELS — what the order bonds off now, and what waits for a reel glued today */
   const bondAll = [...(plan.bondingItems || []).map(x => ({ x, later: false })), ...(plan.tomorrowItems || []).map(x => ({ x, later: true }))];
   const reelRows = [];
@@ -47692,6 +47706,10 @@ function orderStageLists(data, o, plan, E0 = null) {
       const u = used.get(code), on = reelOf(code), b = batchOf(code);
       row.reels.push({ code, glued: day((b && b.date) || (u && u.offAt) || ""), left: on ? Math.round(Number(on.metres) || 0) : null, use: u ? Math.round(Number(u.metres) || 0) : null, today: !!r.gluedToday, unchecked: !!r.unchecked }); }
   }
+  /* the sizes still waiting on the glue line are on the reel rack list too, with nothing to bond yet — the list is the order's whole need */
+  for (const g of glueRows) if (!g.allowance && g.boxes > 0 && !reelRows.some(r => r.spec === g.spec)) reelRows.push({ spec: g.spec, label: g.label, boxes: 0, later: 0, guessed: g.guessed, reels: [] });
+  for (const r of reelRows) { const n = needOf.get(r.spec); const g = glueRows.find(x => x.spec === r.spec);
+    r.need = n ? Math.max(n.need, r.boxes + r.later) : r.boxes + r.later; r.glue = Math.max(0, r.need - r.boxes - r.later); r.glueM = g && !g.allowance ? g.metres : 0; }
   return { glueRows, sheetItems, cant, notGlued, reelRows };
 }
 function OrderStageList({ data, o, plan, kind, how, phone }) {
@@ -47705,6 +47723,8 @@ function OrderStageList({ data, o, plan, kind, how, phone }) {
   const rows = glue ? L.glueRows : L.reelRows;
   const totM = L.glueRows.reduce((t, g) => t + g.metres, 0);
   const totB = glue ? L.glueRows.reduce((t, g) => t + g.boxes, 0) : L.reelRows.reduce((t, r) => t + r.boxes + r.later, 0);
+  const totNeed = (glue ? L.glueRows : L.reelRows).reduce((t, r) => t + (Number(r.need) || 0), 0), totWait = L.reelRows.reduce((t, r) => t + (Number(r.glue) || 0), 0);
+  const bx = (n) => `${fmt(n)} box${Math.round(Number(n) || 0) === 1 ? "" : "es"}`;
   const reelN = new Set(L.reelRows.flatMap(r => r.reels.map(x => x.code))).size;
   const title = `${glue ? "Glue line" : "Reel rack"} — ${o.customer || ""} ${o.id}`.replace(/\s+/g, " ");
   const print = () => { try { nlHaptic(); } catch (e) {}
@@ -47714,8 +47734,8 @@ function OrderStageList({ data, o, plan, kind, how, phone }) {
   let prevDie = null;
   return (<div data-order-stage-list={kind} style={{ fontFamily: font, color: ink }}>
     <div style={{ fontSize: 14.5, color: sub, lineHeight: 1.4 }}>{glue
-      ? (rows.length ? `${rows.length} size${rows.length === 1 ? "" : "s"} · ${fmt(totM)} m to glue · ${fmt(totB)} box${totB === 1 ? "" : "es"}` : "Nothing on this order needs the glue line.")
-      : (rows.length ? `${rows.length} size${rows.length === 1 ? "" : "s"} · ${fmt(totB)} box${totB === 1 ? "" : "es"} off ${reelN} reel${reelN === 1 ? "" : "s"}` : "Nothing on this order is waiting to bond off the reel rack.")}</div>
+      ? (rows.length ? `${rows.length} size${rows.length === 1 ? "" : "s"} · the order needs ${bx(totNeed)} of them · ${fmt(totM)} m to glue (≈ ${bx(totB)})` : "Nothing on this order needs the glue line.")
+      : (rows.length ? `${rows.length} size${rows.length === 1 ? "" : "s"} · the order needs ${bx(totNeed)} · ${fmt(totB)} off ${reelN} reel${reelN === 1 ? "" : "s"} now${totWait > 0 ? ` · ${fmt(totWait)} waiting on the glue line` : ""}` : "Nothing on this order is waiting to bond off the reel rack.")}</div>
     {rows.length > 0 && <button type="button" data-order-stage-print={kind} onClick={print}
       style={{ width: "100%", height: 50, margin: "12px 0 4px", borderRadius: 12, border: 0, background: navy, color: "#fff", fontSize: 16, fontWeight: 700, fontFamily: font, cursor: "pointer" }}>🖨 Print the {glue ? "glue list" : "reel list"}</button>}
     {glue && rows.map((g, i) => { const dieRow = g.die !== prevDie; prevDie = g.die;
@@ -47723,12 +47743,12 @@ function OrderStageList({ data, o, plan, kind, how, phone }) {
         {dieRow && <div data-order-glue-die={g.die} style={eyebrow}>{/^No glue die/.test(g.die) ? "NO GLUE DIE FOUND — CHECK THE SIZE'S GAP" : `DIE ${g.die.toUpperCase()}`}</div>}
         <div data-order-glue-row={g.label} style={{ display: "flex", alignItems: "baseline", gap: 10, padding: "10px 0", borderTop: `1px solid ${line}` }}>
           <span style={{ flex: 1, minWidth: 0, fontSize: 15.5, fontWeight: 600 }}>{g.label}
-            <span style={{ display: "block", fontSize: 12.5, fontWeight: 400, color: sub }}>{g.allowance ? "set-up allowance only — the reel rack covers the boxes" : `${g.guessed ? "≈ " : ""}${fmt(g.boxes)} box${g.boxes === 1 ? "" : "es"}${g.mpb ? ` at ${g.mpb} m` : ""}`}{g.guessed ? " · box length not in the catalogue" : ""}</span></span>
+            <span data-order-glue-need={g.need} style={{ display: "block", fontSize: 12.5, fontWeight: 400, color: sub }}>{g.allowance ? `needs ${bx(g.need)} · set-up allowance only — the reel rack covers the boxes` : <><b style={{ color: ink }}>needs {bx(g.need)}</b>{g.rack > 0 ? ` · ≈ ${fmt(g.rack)} already on reels${g.rackReels.length ? ` (${g.rackReels.join(", ")})` : ""}` : ""}{` · this glues ${g.rack > 0 ? "the other " : ""}≈ ${bx(g.boxes)}${g.mpb ? ` at ${g.mpb} m` : ""}`}</>}{g.guessed ? " · box length not in the catalogue" : ""}</span></span>
           <b style={{ fontSize: 17, whiteSpace: "nowrap" }}>{fmt(g.metres)} m</b></div></React.Fragment>; })}
     {!glue && rows.map(r => <div key={r.spec} data-order-reel-row={r.label} style={{ padding: "10px 0", borderTop: `1px solid ${line}` }}>
       <div style={{ display: "flex", alignItems: "baseline", gap: 10 }}><span style={{ flex: 1, minWidth: 0, fontSize: 15.5, fontWeight: 600 }}>{r.label}</span>
-        <b style={{ fontSize: 17, whiteSpace: "nowrap" }}>{r.guessed ? "≈ " : ""}{fmt(r.boxes + r.later)} box{r.boxes + r.later === 1 ? "" : "es"}</b></div>
-      {r.later > 0 && <div style={{ fontSize: 12.5, color: NL.AMBERTXT, fontWeight: 600 }}>{fmt(r.later)} of them off a reel glued today — bond tomorrow</div>}
+        <b data-order-reel-need={r.need} style={{ fontSize: 17, whiteSpace: "nowrap" }}>needs {bx(r.need)}</b></div>
+      <div style={{ fontSize: 13, color: sub }}>{r.boxes > 0 ? `${r.guessed ? "≈ " : ""}${fmt(r.boxes)} to bond now` : "nothing to bond yet"}{r.later > 0 ? ` · ${fmt(r.later)} off a reel glued today — bond tomorrow` : ""}{r.glue > 0 ? <b style={{ color: NL.AMBERTXT }}>{` · ${fmt(r.glue)} waiting on the glue line${r.glueM > 0 ? ` (${fmt(r.glueM)} m)` : ""}`}</b> : null}</div>
       {r.reels.map(x => <div key={x.code} data-order-reel={x.code} style={{ display: "flex", gap: 8, alignItems: "baseline", fontSize: 13.5, marginTop: 4 }}>
         <span style={{ fontFamily: "IBM Plex Mono, ui-monospace, monospace", fontWeight: 700 }}>{x.code}</span>
         <span style={{ color: sub, flex: 1, minWidth: 0 }}>{[x.glued && `glued ${x.glued}`, x.left > 0 && `${fmt(x.left)} m on it`, x.use > 0 && `${fmt(x.use)} m for this order`].filter(Boolean).join(" · ")}
