@@ -627,7 +627,7 @@ const SUPABASE_ANON_KEY = "sb_publishable_ZVnaPefnAgf4KfrBFkCmzw_3GfhiAnY";
    on the Admin screen so it can be read out over the phone.
    BUMP THIS on every deploy — and version.txt is generated from it by the
    build, so bumping it here is the only place it needs doing. */
-const APP_VERSION = "2026-12-22.2";
+const APP_VERSION = "2026-12-22.3";
 
 // Single place the Supabase client is built, so the version header can't be
 // applied to the sign-in path and forgotten on the auto-reconnect path.
@@ -17541,7 +17541,27 @@ function ProductionListView({ data, initialCategory, autoPrint, onConsumeJump, i
   const rowsWithSortFields = rows.map(r => { const b = PT.bondOf(r.spec), g = PT.glueOf(r.spec);
     return { ...r, orderCount: r.orderIds.size, priorityRank: r.priority ?? 99, planRank: b ? b.i : g ? 5000 + g.i : 9999, planWhen: b ? `bond ${PT.when(b.at)}` : g ? `glue ${PT.when(g.at)}` : "" }; });
   const { sorted: sortedProdRows, sortBy: prodSortBy, sortDir: prodSortDir, toggleSort: prodToggleSort } = useSortableRows(rowsWithSortFields, "planRank", "asc");
-  const catLabel = SIZE_CATEGORIES.find(c => c.key === cat).label;
+  const searching = searchTerms.length > 0;
+  const catLabel = searching ? `“${prodSearch.trim()}”` : SIZE_CATEGORIES.find(c => c.key === cat).label;
+  /* A SEARCH IS SPLIT BY WHAT IT'S MADE ON (admin, 22 Dec 2026: "You should be able to enter in 0.70 and it split what's needed to be
+     made from 7/10/12/reels and not have a big 7mm sign at the top when looking at 10mm"). A search looks across every category, but
+     its results sat under the name of whichever tab was open. Now each base has its own heading, reels theirs, and a size the
+     shelf already covers goes in a list of its own at the end. The one answer for the cards, the PC table and the printed sheet. */
+  const reelRow = (() => { const by = new Map(); for (const b of (data.bondingRuns || [])) { if (!b || b.deleted) continue; const k = String(b.productSize || ""); if (!by.has(k)) by.set(k, []); by.get(k).push(b); }
+    /* isReelFulfilled, not isReelSpec: the customer's own line says reel from the moment the order is entered, and a run marked
+       Reel is the check once it is made. Either is enough. */
+    return (r) => isReelFulfilled(by.get(String(r.spec)) || [], r.spec); })();
+  const nothingToMake = (r) => Number(r.toMake ?? r.qty ?? 0) <= 0;
+  const searchGroups = (xs) => [
+    ...SIZE_CATEGORIES.map(c => ({ key: c.key, label: c.label, unit: "boxes", rows: xs.filter(r => !nothingToMake(r) && !reelRow(r) && classifySize(r.spec) === c.key) })),
+    { key: "reels", label: "Reels", unit: "reels", rows: xs.filter(r => !nothingToMake(r) && reelRow(r)) },
+    { key: "covered", label: "Nothing to make", unit: "", rows: xs.filter(nothingToMake) },
+  ].filter(g => g.rows.length);
+  const prodGroups = searching ? searchGroups(sortedProdRows) : [
+    { key: "boxes", rows: sortedProdRows.filter(r => !reelRow(r)), label: `${catLabel} still to make`, unit: "boxes" },
+    { key: "reels", rows: sortedProdRows.filter(reelRow), label: "Reels still to make", unit: "reels" },
+  ].filter(g => g.rows.length);
+  const groupLine = (g) => g.key === "covered" ? "the shelf covers these" : `${g.rows.length} size${g.rows.length === 1 ? "" : "s"}, ${g.rows.reduce((t, r) => t + Number(r.toMake ?? r.qty ?? 0), 0).toLocaleString("en-GB")} ${g.unit} to make`;
   const [expandedSpec, setExpandedSpec] = useState(null);
   useDeskTick();
   const [pinCats, setPinCats] = useState(false);
@@ -17579,7 +17599,8 @@ function ProductionListView({ data, initialCategory, autoPrint, onConsumeJump, i
       <div className="no-print">
         <SectionHeader title="Production list" subtitle="What needs making — across all orders by size, for one order, or your two most urgent combined." right={
           /* By size: the plain sheet for the tab you're on — Dave's list (Chris, 23 Sep 2026). By order: the screen, as before. */
-          viewMode === "size" ? <Button variant="ghost" onClick={() => printLabelDoc(productionSheetDoc(allRows.filter(r => classifySize(r.spec) === cat), { reels: reelsForPrint(), group: catLabel }))}>Print {catLabel} list</Button>
+          viewMode === "size" && searching ? (searchHits.some(r => !nothingToMake(r)) ? <Button variant="ghost" data-prod-print-search onClick={() => printLabelDoc(productionSheetDoc(searchHits, { reels: reelsForPrint(), group: catLabel, sections: searchGroups(searchHits) }))}>Print this search</Button> : null)
+          : viewMode === "size" ? <Button variant="ghost" onClick={() => printLabelDoc(productionSheetDoc(allRows.filter(r => classifySize(r.spec) === cat), { reels: reelsForPrint(), group: catLabel }))}>Print {catLabel} list</Button>
           : viewMode !== "top2" && <Button variant="ghost" onClick={() => window.print()}>Print</Button>
         } />
         <div className="mb-4">
@@ -17661,7 +17682,7 @@ function ProductionListView({ data, initialCategory, autoPrint, onConsumeJump, i
               <div className="text-xs mt-1" style={{ color: INK_MUTED }}>
                 {searchHits.length === 0
                   ? "Nothing matches — try fewer words, or just the gap (1.30)"
-                  : `${searchHits.length} size${searchHits.length === 1 ? "" : "s"} across every category`}
+                  : `${searchHits.length} size${searchHits.length === 1 ? "" : "s"} found`}
                 {" · "}
                 <button type="button" onClick={() => setProdSearch("")}
                   style={{ background: "none", border: "none", color: NAVY, cursor: "pointer", padding: 0, fontWeight: 600 }}>clear</button>
@@ -17754,33 +17775,16 @@ function ProductionListView({ data, initialCategory, autoPrint, onConsumeJump, i
             /* on Chris's PC the table below is the list (the render he approved, 4 Oct 2026) — the same rows as these cards,
                sortable, with who it's for and a bar for each quantity — so the cards don't repeat them */
             if (!sortedProdRows.length || deskSkinNow()) return null;
-            const runsBySpec = new Map();
-            for (const b of (data.bondingRuns || [])) {
-              if (!b || b.deleted) continue;
-              const k = String(b.productSize || "");
-              if (!runsBySpec.has(k)) runsBySpec.set(k, []);
-              runsBySpec.get(k).push(b);
-            }
-            /* isReelFulfilled, not isReelSpec: the customer's own line says
-               reel from the moment the order is entered, and a run marked
-               Reel is the check once it is made. Either is enough. */
-            const isReelRow = (r) => isReelFulfilled(runsBySpec.get(String(r.spec)) || [], r.spec);
-            const groups = [
-              { rows: sortedProdRows.filter(r => !isReelRow(r)), label: `${catLabel} still to make`, unit: "boxes" },
-              { rows: sortedProdRows.filter(isReelRow), label: "Reels still to make", unit: "reels" },
-            ].filter(g => g.rows.length);
+            const groups = prodGroups;
             const listLook = prodListLookHere();
-            return groups.map(({ rows, label, unit }) => (
-              <React.Fragment key={label}>
-            <Panel className="p-4 mb-5 no-print">
-              <div className="flex items-baseline justify-between gap-4 mb-1" style={{ paddingBottom: 8, borderBottom: `2px solid ${NAVY_DEEP}` }}>
-                <h2 style={{ margin: 0, fontSize: 19, fontWeight: 600, color: NAVY_DEEP }}>{label}</h2>
-                <span style={{ fontSize: 14, color: INK_MUTED }}>
-                  {rows.length} size{rows.length === 1 ? "" : "s"},{" "}
-                  {rows.reduce((t, r) => t + Number(r.toMake ?? r.qty ?? 0), 0).toLocaleString("en-GB")} {unit} to make
-                </span>
+            return groups.map((g) => { const { rows, label, key } = g; return (
+              <React.Fragment key={key}>
+            <Panel className="p-4 mb-5 no-print" data-prod-group={key}>
+              <div className="flex items-baseline justify-between gap-4 mb-1" style={{ paddingBottom: 8, borderBottom: `2px solid ${key === "covered" ? BORDER : NAVY_DEEP}` }}>
+                <h2 style={{ margin: 0, fontSize: 19, fontWeight: 600, color: key === "covered" ? INK_MUTED : NAVY_DEEP }}>{label}</h2>
+                <span style={{ fontSize: 14, color: INK_MUTED }}>{groupLine(g)}</span>
               </div>
-              {DESK_ORDER_V5_LOGINS.includes(nlEmail()) && label === groups[0].label && (
+              {DESK_ORDER_V5_LOGINS.includes(nlEmail()) && g === groups[0] && (
                 <button type="button" data-prod-look onClick={() => { setExpandedSpec(null); setProdListLook(!listLook); }}
                   style={{ display: "block", marginLeft: "auto", marginTop: 6, background: "none", border: 0, color: NAVY, fontSize: 13.5, padding: "4px 0", cursor: "pointer" }}>
                   {listLook ? "Show as cards" : "Show as a list"}</button>
@@ -17864,7 +17868,7 @@ function ProductionListView({ data, initialCategory, autoPrint, onConsumeJump, i
               )}
             </Panel>
               </React.Fragment>
-            ));
+            ); });
           })()}
 
           <Panel className="overflow-hidden overflow-x-auto mb-5 no-print desktop-only" style={{ width: "100%", maxWidth: "100%" }}>
@@ -17878,7 +17882,7 @@ function ProductionListView({ data, initialCategory, autoPrint, onConsumeJump, i
                 <SortTh col="planRank" sortBy={prodSortBy} sortDir={prodSortDir} onSort={prodToggleSort} className="text-right px-3 py-2" style={{ width: 120 }}>In the plan</SortTh>
               </tr></thead>
               <tbody>
-                {sortedProdRows.map((r, i) => {
+                {(searching ? prodGroups.flatMap(g => g.rows.map((r, gi) => ({ r, head: gi === 0 ? g : null }))) : sortedProdRows.map(r => ({ r, head: null }))).map(({ r, head }, i) => {
                   const isOpen = expandedSpec === r.spec;
                   const byCustomer = isOpen ? Object.values(r.breakdown.reduce((acc, b) => {
                     const key = b.customer || "(no customer name)";
@@ -17889,6 +17893,7 @@ function ProductionListView({ data, initialCategory, autoPrint, onConsumeJump, i
                   }, {})).sort((a, b) => b.qty - a.qty) : [];
                   return (
                     <React.Fragment key={r.spec}>
+                      {head && <tr data-prod-group-row={head.key} style={{ background: "#EEF1F6", borderTop: `1px solid ${BORDER}` }}><td colSpan={6} className="px-3 py-2"><b style={{ fontSize: 16, color: head.key === "covered" ? INK_MUTED : NAVY_DEEP }}>{head.label}</b><span style={{ marginLeft: 12, fontSize: 13, color: INK_MUTED }}>{groupLine(head)}</span></td></tr>}
                       <tr data-prod-row onClick={() => setExpandedSpec(isOpen ? null : r.spec)}
                         className={(i % 2 ? "" : "bg-black/[0.015]") + " cursor-pointer hover:bg-black/[0.03]"}
                         style={{ borderTop: `1px solid ${BORDER}` }}>
@@ -17969,7 +17974,7 @@ function ProductionListView({ data, initialCategory, autoPrint, onConsumeJump, i
                     </React.Fragment>
                   );
                 })}
-                {rows.length === 0 && <Empty colSpan={5}>Nothing outstanding in {catLabel}.</Empty>}
+                {rows.length === 0 && <Empty colSpan={5}>{searching ? `Nothing found for ${catLabel}.` : `Nothing outstanding in ${catLabel}.`}</Empty>}
               </tbody>
             </table>
           </Panel>
@@ -18028,7 +18033,7 @@ function ProductionListView({ data, initialCategory, autoPrint, onConsumeJump, i
                     </td>
                   </tr>,
                 ])}
-                {rows.length === 0 && <Empty colSpan={4}>Nothing outstanding in {catLabel}.</Empty>}
+                {rows.length === 0 && <Empty colSpan={4}>{searching ? `Nothing found for ${catLabel}.` : `Nothing outstanding in ${catLabel}.`}</Empty>}
               </tbody>
             </table>
           </Panel>
