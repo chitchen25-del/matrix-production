@@ -627,7 +627,7 @@ const SUPABASE_ANON_KEY = "sb_publishable_ZVnaPefnAgf4KfrBFkCmzw_3GfhiAnY";
    on the Admin screen so it can be read out over the phone.
    BUMP THIS on every deploy — and version.txt is generated from it by the
    build, so bumping it here is the only place it needs doing. */
-const APP_VERSION = "2026-12-22.1";
+const APP_VERSION = "2026-12-22.2";
 
 // Single place the Supabase client is built, so the version header can't be
 // applied to the sign-in path and forgotten on the auto-reconnect path.
@@ -21570,6 +21570,10 @@ function WeighSheet({ palletStored = null, cases, startAt, walk, caseWeights, se
   /* a reel case is weighed, not photographed (30 Nov 2026 — .7 left the photo step in front of the number pad: "It won't let me enter
      weight without taking a photo") — straight to the weight */
   const photoFirst = (pc && !!orderId && !["done", "skip", "kept"].includes(shot[n]) && !reads[n] && hasBoxes(c) && !reelCase(c)) || (!!orderId && extrasOf(n).length > 0);
+  /* THE NUMBER PAD NEVER LOCKS FOR BOUGHT-IN ITEMS (admin, 22 Dec 2026, Partwell case 7: "it doesn't allow me" — ten shim put in a
+     weighed reel case left the pad grey for good, because a case with bought-in items always offers its photo). The photo is
+     still offered; only a case of our own boxes with no photo yet holds the pad back. */
+  const padWaits = photoFirst && !(extrasOf(n).length > 0);
   /* WEIGH & CHECK: the photo is kept at once and read in the background — the weight can be typed while it's read; the
      photo is saved with what was read. */
   /* on to the next case still wanting a photo (or the end) — after a photo, and after Skip (Chris, 17 Oct 2026, 22:16: "it moves
@@ -21771,9 +21775,9 @@ function WeighSheet({ palletStored = null, cases, startAt, walk, caseWeights, se
         {!finished && !check && (
           <div style={{ flex: "none", display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 6, padding: "7px 6px calc(8px + env(safe-area-inset-bottom, 0px))", background: "#D3D6DD" }}>
             {keys.map(k => (
-              <button key={k} type="button" data-key={k} aria-label={k === "del" ? "Delete" : k} disabled={photoFirst}
-                onPointerDown={e => { if (photoFirst) return; e.preventDefault(); press(k); }} onClick={e => { if (!photoFirst && e.detail === 0) press(k); }}
-                style={{ height: 46, border: 0, borderRadius: 8, background: photoFirst ? "#EEF0F4" : "#fff", boxShadow: "0 1px 0 #9CA1AA", fontSize: 24, color: photoFirst ? "#A3ABBC" : NL.INK, touchAction: "manipulation", WebkitUserSelect: "none", userSelect: "none", WebkitTouchCallout: "none" }}>{k === "del" ? "⌫" : k}</button>
+              <button key={k} type="button" data-key={k} aria-label={k === "del" ? "Delete" : k} disabled={padWaits}
+                onPointerDown={e => { if (padWaits) return; e.preventDefault(); press(k); }} onClick={e => { if (!padWaits && e.detail === 0) press(k); }}
+                style={{ height: 46, border: 0, borderRadius: 8, background: padWaits ? "#EEF0F4" : "#fff", boxShadow: "0 1px 0 #9CA1AA", fontSize: 24, color: padWaits ? "#A3ABBC" : NL.INK, touchAction: "manipulation", WebkitUserSelect: "none", userSelect: "none", WebkitTouchCallout: "none" }}>{k === "del" ? "⌫" : k}</button>
             ))}
           </div>
         )}
