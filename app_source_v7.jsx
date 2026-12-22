@@ -627,7 +627,7 @@ const SUPABASE_ANON_KEY = "sb_publishable_ZVnaPefnAgf4KfrBFkCmzw_3GfhiAnY";
    on the Admin screen so it can be read out over the phone.
    BUMP THIS on every deploy — and version.txt is generated from it by the
    build, so bumping it here is the only place it needs doing. */
-const APP_VERSION = "2026-12-21.1";
+const APP_VERSION = "2026-12-22.1";
 
 // Single place the Supabase client is built, so the version header can't be
 // applied to the sign-in path and forgotten on the auto-reconnect path.
@@ -33191,12 +33191,6 @@ function NLGlueList({ data, setData, plan, now, days, startDay, onClose }) {
   const [day, setDay] = useState(days.includes(startDay) ? startDay : days[0]);
   const [draft, setDraft] = useState({}); const [carryD, setCarryD] = useState({});
   const [screen, setScreen] = useState("day"); const [die, setDie] = useState(null); const [picks, setPicks] = useState({}); const [msg, setMsg] = useState(null);
-  const [printPick, setPrintPick] = useState([]);   // orders ticked for a glue sheet
-  /* WHOLE ORDER OR SAME SIZES (admin, 15 Dec 2026: "it's not letting me add three orders together in their entirety … give me the
-     option to do both versions of printing a plan"). An order ticked under the main order's sizes brings only those sizes unless
-     it's switched to Whole order — then every size it's waiting on comes too, as an order that shares none would. */
-  const [printWhole, setPrintWhole] = useState([]);
-  const [printWidth, setPrintWidth] = useState(null);   // 7 / 10 / 12 mm, or every width (admin, 30 Nov 2026: "plan a 12mm day")
   const listOf = (d) => draft[d] || fromSaved(d);
   const savedCarry = (d) => { const t = saved.find(x => String(x.day).slice(0, 10) === d); return t ? t.carry !== false : true; };
   const carry = carryD[day] != null ? carryD[day] : savedCarry(day);
@@ -33228,28 +33222,10 @@ function NLGlueList({ data, setData, plan, now, days, startDay, onClose }) {
      line, currently it just prints out all four orders … make it so that I can select 7/10/12 as well as orders"). The width is the
      die's (12 x … dies run 12 mm, 10 x … 10 mm, the rest 7 mm, O/S with them); a size with no die goes by its own width. */
   const widthKey = (d, s) => { const w = d === GL_NO_DIE ? String((s && s.width) || "") : widthOf(d); return /^12/.test(w) ? "12" : /^10/.test(w) ? "10" : /^7/.test(w) ? "7" : ""; };
-  const inWidth = (d, s) => !printWidth || widthKey(d, s) === printWidth;
-  const demandOrders = useMemo(() => { const m = new Map();
-    for (const [d, sz] of byDie) for (const s of sz.values()) { if (!inWidth(d, s)) continue; for (const [id, mm] of s.orders) if (mm > 0) m.set(id, (m.get(id) || 0) + mm); }
-    return [...m.entries()].map(([id, metres]) => ({ id, metres })).sort((a, b) => String(a.id).localeCompare(String(b.id))); }, [byDie, printWidth]);
-  /* A MAIN ORDER, THEN THE ORDERS ON ITS SIZES (admin, 2 Dec 2026: "select an order, and have it show any other orders I choose if
-     they have same size as the primary order" — on this screen, to print the sheet). The first order ticked is the main order;
-     an order waiting on any of its sizes (in the width chosen) is listed under it and, ticked, is made on those sizes only.
-     An order that shares none of them still brings all its sizes, as before. */
-  const sizesOfOrder = (id) => { const out = new Set(); if (!id) return out;
-    for (const [d, sz] of byDie) for (const s of sz.values()) if (inWidth(d, s) && (s.orders.get(id) || 0) > 0) out.add(s.size); return out; };
-  const mainId = printPick[0] || null;
-  const mainSizes = useMemo(() => sizesOfOrder(mainId), [mainId, byDie, printWidth]);
-  const sharedWith = (id) => { if (!mainId || id === mainId) return []; return [...sizesOfOrder(id)].filter(z => mainSizes.has(z)); };
-  const allowedFor = (id) => { if (id === mainId || printWhole.includes(id)) return null; const sh = sharedWith(id); return sh.length ? new Set(sh) : null; };
-  /* every size the ticked orders still want glued, in the width chosen, die by die */
-  const pickedItems = (ids) => { const want = new Set(ids), out = []; const allow = new Map(ids.map(id => [id, allowedFor(id)]));
-    for (const d of dieOrder) { if (!byDie.has(d)) continue;
-      for (const s of [...byDie.get(d).values()].sort((a, b) => a.label.localeCompare(b.label, "en", { numeric: true }))) {
-        if (!inWidth(d, s)) continue;
-        const mine = [...s.orders.keys()].filter(id => want.has(id) && (s.orders.get(id) || 0) > 0 && (!allow.get(id) || allow.get(id).has(s.size))); if (!mine.length) continue;
-        out.push({ d, s, mine, mm: mine.reduce((t, id) => t + (s.orders.get(id) || 0), 0) }); } }
-    return out; };
+  /* what Print for orders lists: every size waiting on the glue line, die by die, with each order's metres */
+  const printSizes = useMemo(() => dieOrder.filter(d => byDie.has(d)).flatMap(d => [...byDie.get(d).values()].sort((a, b) => a.label.localeCompare(b.label, "en", { numeric: true }))
+    .map(s => ({ key: s.size, label: s.label, width: widthKey(d, s), d, s, orders: new Map([...s.orders].filter(([, m]) => m > 0)) }))).filter(z => z.orders.size), [byDie]);
+  const glueItemsOf = (zs) => zs.map(z => ({ d: z.d, s: z.s, mine: z.ids, mm: z.ids.reduce((t, id) => t + (z.orders.get(id) || 0), 0) }));
   const totM = plan.glueSteps.reduce((t, s) => t + (s.metres || 0), 0), totH = plan.glueSteps.reduce((t, s) => t + (s.hours || 0), 0);
   const rate = totH > 0 ? totM / totH : 677;
   const fmtH = (h) => { const mins = Math.round(h * 60); const hh = Math.floor(mins / 60), mm = mins % 60; return hh ? `${hh} h ${String(mm).padStart(2, "0")}` : `${mm} min`; };
@@ -33262,20 +33238,17 @@ function NLGlueList({ data, setData, plan, now, days, startDay, onClose }) {
   const printDay = () => { nlHaptic();
     printLabelDoc(glueSheetDoc(rows.map(({ it, i, m, d, h, change }) => ({ n: i + 1, die: d, label: it.label, metres: m, hours: h, change, guessed: !!(sizeRow(it.size) || {}).guessed, orders: sheetOrders(it.size, it.orders) })),
       { title: `Glue list — ${dayName(day, true)}`, sub: carry ? "then carry on with the plan" : "only this list today", cantPlan })); };
-  const printOrders = (ids) => { if (!ids.length) return; nlHaptic(); const want = new Set(ids); let pd = null;
-    const items = pickedItems(ids).map(({ d, s, mine, mm }) => { const change = pd === d ? 5 : 20; pd = d;
+  const printOrders = ({ ids, zs, width, names }) => { nlHaptic(); const want = new Set(ids); let pd = null;
+    const items = glueItemsOf(zs).map(({ d, s, mine, mm }) => { const change = pd === d ? 5 : 20; pd = d;
       return { die: d, label: s.label, metres: mm, hours: mm / rate + change / 60, change, guessed: s.guessed, orders: sheetOrders(s.size, mine) }; });
-    const alsoIds = ids.filter(id => allowedFor(id)), restIds = ids.filter(id => !allowedFor(id));
-    const names = restIds.map(id => `${id} ${custName(id)}`).join(", ") + (alsoIds.length ? `, with ${alsoIds.map(id => `${id} ${custName(id)}`).join(", ")} on the same sizes` : "");
-    printLabelDoc(glueSheetDoc(items.map((x, i) => ({ ...x, n: i + 1 })), { title: `Glue line${printWidth ? ` — ${printWidth} mm` : ""} — ${names}`,
-      sub: printWidth ? `the ${printWidth} mm sizes these orders still want glued, die by die` : "everything these orders still want glued, die by die",
-      cantPlan: cantPlan.filter(x => want.has(x.orderId)) })); };
+    printLabelDoc(glueSheetDoc(items.map((x, i) => ({ ...x, n: i + 1 })), { title: `Glue line${width ? ` — ${width} mm` : ""} — ${names}`,
+      sub: "what these orders still want glued, die by die", cantPlan: cantPlan.filter(x => want.has(x.orderId)) })); };
   /* the same sizes onto the day's list — a 12 mm day for these orders — then save on the day screen as ever */
-  const listPicked = (ids) => { const items = pickedItems(ids); if (!items.length) return; nlHaptic();
+  const listPicked = ({ zs, width }) => { const items = glueItemsOf(zs); if (!items.length) return; nlHaptic();
     const next = list.map(it => ({ ...it, orders: [...it.orders] }));
     for (const { s, mine } of items) { const had = next.find(it => it.size === s.size);
       if (had) { for (const id of mine) if (!had.orders.includes(id)) had.orders.push(id); } else next.push({ size: s.size, label: s.label, orders: [...mine] }); }
-    setList(next); setScreen("day"); setMsg(`${items.length} size${items.length === 1 ? "" : "s"}${printWidth ? ` (${printWidth} mm)` : ""} added to ${day === today ? "today's" : `${dayName(day)}'s`} list — check the order, then Save.`); };
+    setList(next); setScreen("day"); setMsg(`${items.length} size${items.length === 1 ? "" : "s"}${width ? ` (${width} mm)` : ""} added to ${day === today ? "today's" : `${dayName(day)}'s`} list — check the order, then Save.`); };
   /* the other days' lists, so an order already on one says so */
   const onOtherDay = (size, id) => days.find(d => d !== day && listOf(d).some(it => it.size === size && it.orders.includes(id)));
   /* rolled over: a day gone by whose list still has glue to do runs at the top of today */
@@ -33316,10 +33289,10 @@ function NLGlueList({ data, setData, plan, now, days, startDay, onClose }) {
   const title = screen === "day" ? dayName(day, true) : screen === "dies" ? "Pick a die" : screen === "print" ? "Print for orders" : `${die} — what to make`;
   return ReactDOM.createPortal(<div data-glist style={{ position: "fixed", inset: 0, zIndex: 1150, background: NL.PANEL, display: "flex", flexDirection: "column", fontFamily: NLT.FONT, color: NL.INK }}>
     <div style={{ background: NL.NAVY, color: "#fff", padding: "calc(12px + env(safe-area-inset-top, 0px)) 16px 14px", flex: "none" }}>
-      <div style={{ display: "flex", alignItems: "center", gap: 10, maxWidth: 640, margin: "0 auto" }}>
+      <div style={{ display: "flex", alignItems: "center", gap: 10, maxWidth: screen === "print" ? 1040 : 640, margin: "0 auto" }}>
         <button data-glist-back onClick={() => { nlHaptic(); if (screen === "sizes") setScreen("dies"); else if (screen === "dies" || screen === "print") setScreen("day"); else onClose(); }} style={{ height: 36, padding: "0 12px", borderRadius: 18, border: 0, background: "rgba(255,255,255,.14)", color: "#fff", fontSize: 14, fontWeight: 600, fontFamily: NLT.FONT }}>{screen === "day" ? "‹ Plan" : "‹ Back"}</button>
         <div style={{ flex: 1, textAlign: "right", fontSize: 13.5, opacity: .8 }}>Glue line · my list</div></div>
-      <div style={{ maxWidth: 640, margin: "0 auto" }}>
+      <div style={{ maxWidth: screen === "print" ? 1040 : 640, margin: "0 auto" }}>
         <div data-glist-title style={{ fontSize: 24, fontWeight: 700, marginTop: 10, letterSpacing: -0.3 }}>{title}</div>
         <div style={{ fontSize: 13.5, opacity: .8, marginTop: 2 }}>{screen === "day" ? "Your own make list for the day" : `For ${dayName(day, true)}`}</div>
         {screen === "day" && <div style={{ display: "flex", gap: 6, marginTop: 12 }}>{days.map(d => { const on = d === day, c = listOf(d).length;
@@ -33328,7 +33301,7 @@ function NLGlueList({ data, setData, plan, now, days, startDay, onClose }) {
             <span style={{ display: "block", fontSize: 17, fontWeight: 700 }}>{new Date(`${d}T12:00:00`).getDate()}</span>
             <span style={{ display: "block", fontSize: 10.5, fontWeight: 600, minHeight: 13 }}>{c ? `${c} on list` : ""}</span></button>; })}</div>}
       </div></div>
-    <div style={{ flex: 1, overflowY: "auto", WebkitOverflowScrolling: "touch" }}><div style={{ maxWidth: 640, margin: "0 auto", padding: "12px 14px 24px", display: "flex", flexDirection: "column", gap: 10 }}>
+    <div style={{ flex: 1, overflowY: "auto", WebkitOverflowScrolling: "touch" }}><div style={{ maxWidth: screen === "print" ? 1040 : 640, margin: "0 auto", padding: "12px 14px 24px", display: "flex", flexDirection: "column", gap: 10 }}>
     {screen === "day" && <>
       <div style={{ ...card, padding: "12px 14px" }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline" }}><span style={head}>YOUR LIST</span>
@@ -33361,7 +33334,7 @@ function NLGlueList({ data, setData, plan, now, days, startDay, onClose }) {
       <button data-glist-add onClick={() => { nlHaptic(); setScreen("dies"); }} style={{ height: 50, borderRadius: 14, border: "2px dashed #9FB0D8", background: "#F6F8FD", color: NL.NAVY, fontSize: 16, fontWeight: 700, fontFamily: NLT.FONT }}>+ Add from a die</button>
       <div style={{ display: "flex", gap: 8 }}>
         {rows.length > 0 && <button data-glist-print-day onClick={printDay} style={{ flex: 1, height: 46, borderRadius: 12, border: `1.5px solid ${NL.NAVY}`, background: "#fff", color: NL.NAVY, fontSize: 14.5, fontWeight: 700, fontFamily: NLT.FONT }}>🖨 Print {day === today ? "today" : dayName(day)}'s list</button>}
-        <button data-glist-print-orders onClick={() => { nlHaptic(); setPrintPick([]); setPrintWhole([]); setScreen("print"); }} style={{ flex: 1, height: 46, borderRadius: 12, border: `1.5px solid ${NL.NAVY}`, background: "#fff", color: NL.NAVY, fontSize: 14.5, fontWeight: 700, fontFamily: NLT.FONT }}>🖨 Print for orders…</button></div>
+        <button data-glist-print-orders onClick={() => { nlHaptic(); setScreen("print"); }} style={{ flex: 1, height: 46, borderRadius: 12, border: `1.5px solid ${NL.NAVY}`, background: "#fff", color: NL.NAVY, fontSize: 14.5, fontWeight: 700, fontFamily: NLT.FONT }}>🖨 Print for orders…</button></div>
       <button data-glist-carry aria-pressed={carry} onClick={() => { nlHaptic(); setCarryD(prev => ({ ...prev, [day]: !carry })); setMsg(null); }} style={{ ...card, display: "flex", alignItems: "center", gap: 12, padding: "10px 12px", textAlign: "left", fontFamily: NLT.FONT, color: NL.INK }}>
         <span style={{ flex: 1 }}><span style={{ display: "block", fontSize: 14.5, fontWeight: 600 }}>When my list is done, carry on with the plan</span>
           <span style={{ display: "block", fontSize: 12.5, color: NL.SUB, marginTop: 2 }}>{carry ? "Spare time after your list goes to the most urgent glue work" : "Only your list runs this day — nothing else is added"}</span></span>
@@ -33383,51 +33356,12 @@ function NLGlueList({ data, setData, plan, now, days, startDay, onClose }) {
             <span style={{ flex: 1, fontSize: 13.5, color: NL.SUB }}>{sz.length} size{sz.length === 1 ? "" : "s"} · {Math.round(tot).toLocaleString("en-GB")} m waiting</span>
             {n > 0 && <span style={{ fontSize: 12, fontWeight: 700, color: NL.OK }}>{n} on list</span>}<span aria-hidden="true" style={{ color: NL.FAINT, fontSize: 18 }}>›</span></button>; })}</div></div>; })}
     {screen === "dies" && byDie.size === 0 && <div style={{ ...card, padding: 16, fontSize: 15, color: NL.SUB }}>Nothing is waiting for the glue line.</div>}
-    {screen === "print" && <>
-      <div style={{ fontSize: 14, color: NL.SUB, lineHeight: 1.4, padding: "0 2px" }}>Pick a width, then tick the main order — the orders waiting on the same sizes show under it to tick too. The sheet lists the sizes die by die, with the metres for each order.</div>
-      <div data-glist-print-widths style={{ display: "flex", gap: 8 }}>{[[null, "Every width"], ["7", "7 mm"], ["10", "10 mm"], ["12", "12 mm"]].map(([w, t]) => { const on = printWidth === w;
-        return <button key={t} data-glist-print-width={w || "all"} aria-pressed={on} onClick={() => { nlHaptic(); setPrintWidth(w); setPrintPick(p => p.filter(id => { let has = false; for (const [d, sz] of byDie) for (const s2 of sz.values()) if ((!w || widthKey(d, s2) === w) && (s2.orders.get(id) || 0) > 0) has = true; return has; })); }}
-          style={{ flex: 1, height: 44, borderRadius: 12, border: on ? 0 : `1.5px solid ${NL.LINE}`, background: on ? NL.NAVY : "#fff", color: on ? "#fff" : NL.INK, fontSize: 14.5, fontWeight: 700, fontFamily: NLT.FONT }}>{t}</button>; })}</div>
-      {(() => { if (demandOrders.length === 0) return <div style={{ ...card, padding: 16, fontSize: 15, color: NL.SUB }}>{printWidth ? `No order is waiting on ${printWidth} mm glue work.` : "Nothing is waiting for the glue line."}</div>;
-        const dueOf = (id) => { const o = (data.orders || []).find(x => x.id === id); return o && o.dueDate ? String(o.dueDate).slice(0, 10) : "9999"; };
-        const lab = (z) => (sizeRow(z) || {}).label || z;
-        const mOn = (id, zs) => zs.reduce((t, z) => t + ((sizeRow(z) || { orders: new Map() }).orders.get(id) || 0), 0);
-        const row = ({ id, metres }, k, kind) => { const on = printPick.includes(id); const sh = kind === "same" ? sharedWith(id) : [];
-          const whole = kind === "same" && printWhole.includes(id);
-          const m = kind === "same" && !whole ? mOn(id, sh) : metres;
-          const untick = () => { if (id === mainId) setPrintWhole([]); else setPrintWhole(w => w.filter(x => x !== id)); };
-          const pickBtn = (val, t) => { const sel = whole === val; return <button key={t} data-glist-print-scope={`${id}:${val ? "whole" : "same"}`} aria-pressed={sel}
-            onClick={() => { nlHaptic(); setPrintWhole(w => val ? (w.includes(id) ? w : [...w, id]) : w.filter(x => x !== id)); }}
-            style={{ flex: 1, height: 36, borderRadius: 10, border: sel ? 0 : `1.5px solid ${NL.LINE}`, background: sel ? NL.NAVY : "#fff", color: sel ? "#fff" : NL.INK, fontSize: 13.5, fontWeight: 700, fontFamily: NLT.FONT }}>{t}</button>; };
-          return <React.Fragment key={id}><button data-glist-print-order={id} data-glist-print-kind={kind} aria-pressed={on} onClick={() => { nlHaptic(); if (on) untick(); setPrintPick(p => on ? (id === mainId ? [] : p.filter(x => x !== id)) : [...p, id]); }}
-            style={{ display: "flex", width: "100%", alignItems: "center", gap: 10, padding: "12px 14px", border: 0, borderTop: k ? `1px solid ${NL.LINE}` : 0, background: on ? "#F2F5FC" : "#fff", textAlign: "left", color: NL.INK, fontFamily: NLT.FONT }}>
-            <span aria-hidden="true" style={{ width: 24, height: 24, borderRadius: 7, border: on ? 0 : "2px solid #C5CBD6", background: on ? NL.NAVY : "#fff", color: "#fff", fontSize: 15, fontWeight: 700, display: "flex", alignItems: "center", justifyContent: "center", flex: "none" }}>{on ? "✓" : ""}</span>
-            <span style={{ flex: 1, minWidth: 0 }}><span style={{ fontSize: 15.5, fontWeight: 600 }}>{custName(id) || id}</span> <span style={{ fontSize: 13, color: NL.SUB }}>{id}</span>
-              {kind === "main" && <span style={{ display: "block", fontSize: 12.5, color: NL.SUB, marginTop: 2 }}>{[...mainSizes].map(lab).sort((a, b) => a.localeCompare(b, "en", { numeric: true })).join(" · ")}</span>}
-              {kind === "same" && <span data-glist-print-shared={id} style={{ display: "block", fontSize: 12.5, color: NL.NAVY, marginTop: 2 }}>{whole ? "Whole order — every size it's waiting on" : sh.map(lab).sort((a, b) => a.localeCompare(b, "en", { numeric: true })).join(" · ")}</span>}</span>
-            <span style={{ fontSize: 13, fontWeight: 600, color: NL.SUB, whiteSpace: "nowrap" }}>{Math.round(m).toLocaleString("en-GB")} m</span></button>
-            {kind === "same" && on && <div data-glist-print-scopes={id} style={{ display: "flex", gap: 8, padding: "0 14px 12px 48px", background: "#F2F5FC" }}>{pickBtn(false, "Same sizes only")}{pickBtn(true, "Whole order")}</div>}</React.Fragment>; };
-        if (!mainId) return <>
-          <div style={{ ...head, margin: "4px 4px 0" }}>TICK THE MAIN ORDER FIRST</div>
-          <div style={{ ...card, overflow: "hidden" }}>{demandOrders.map((o, k) => row(o, k, "all"))}</div></>;
-        const main = demandOrders.find(o => o.id === mainId) || { id: mainId, metres: 0 };
-        const same = demandOrders.filter(o => o.id !== mainId && sharedWith(o.id).length).sort((a, b) => sharedWith(b.id).length - sharedWith(a.id).length || dueOf(a.id).localeCompare(dueOf(b.id)));
-        const rest = demandOrders.filter(o => o.id !== mainId && !sharedWith(o.id).length);
-        return <>
-          <div style={{ ...head, margin: "4px 4px 0" }}>MAIN ORDER</div>
-          <div data-glist-print-main={mainId} style={{ ...card, overflow: "hidden", border: `2px solid ${NL.NAVY}` }}>{row(main, 0, "main")}</div>
-          <div style={{ ...head, margin: "8px 4px 0" }}>WAITING ON THE SAME SIZES — TICK WHICH TO MAKE TOO, THEN SAME SIZES OR WHOLE ORDER</div>
-          <div data-glist-print-same={same.length} style={{ ...card, overflow: "hidden" }}>{same.length ? same.map((o, k) => row(o, k, "same"))
-            : <div style={{ padding: "12px 14px", fontSize: 14, color: NL.SUB }}>No other order is waiting on {mainId}'s sizes{printWidth ? ` (${printWidth} mm)` : ""}.</div>}</div>
-          {rest.length > 0 && <><div style={{ ...head, margin: "8px 4px 0" }}>OTHER ORDERS — A TICK ADDS ALL THEIR SIZES</div>
-            <div style={{ ...card, overflow: "hidden" }}>{rest.map((o, k) => row(o, k, "other"))}</div></>}
-          <div style={{ fontSize: 12.5, color: NL.SUB, padding: "0 4px" }}>Untick the main order to start again.</div></>; })()}
-      <button data-glist-print-go disabled={!printPick.length} onClick={() => printOrders(printPick)} style={{ height: 54, borderRadius: 14, border: 0, background: printPick.length ? NL.NAVY : "#C5CBD6", color: "#fff", fontSize: 16.5, fontWeight: 700, fontFamily: NLT.FONT }}>
-        {printPick.length ? `🖨 Print the glue sheet${printWidth ? ` · ${printWidth} mm` : ""} · ${printPick.length} order${printPick.length === 1 ? "" : "s"} · ${Math.round(pickedItems(printPick).reduce((t, x) => t + x.mm, 0)).toLocaleString("en-GB")} m` : "Tick the main order"}</button>
-      {setData && printPick.length > 0 && (() => { const n = pickedItems(printPick).length; const mm = pickedItems(printPick).reduce((t, x) => t + x.mm, 0);
-        return <button data-glist-print-list onClick={() => listPicked(printPick)} style={{ height: 50, borderRadius: 14, border: `1.5px solid ${NL.NAVY}`, background: "#fff", color: NL.NAVY, fontSize: 15.5, fontWeight: 700, fontFamily: NLT.FONT }}>
-          Put them on {day === today ? "today's" : `${dayName(day)}'s`} list · {n} size{n === 1 ? "" : "s"} · {fmtH(mm / rate + (n ? 20 / 60 + (n - 1) * 5 / 60 : 0))}</button>; })()}
-    </>}
+    {screen === "print" && <PrintForOrders data={data} sizes={printSizes} hook="data-glist-print" amount={(z, id) => z.orders.get(id) || 0} noun="glue sheet"
+      say={(n) => `${Math.round(n).toLocaleString("en-GB")} m`} none="nothing to glue"
+      noteOf={(id) => cantPlan.some(x => x.orderId === id) ? "has a size that isn't in the catalogue" : ""} onPrint={printOrders}
+      extra={setData ? (sel) => { const its = glueItemsOf(sel.zs), n = its.length, mm = its.reduce((t, x) => t + x.mm, 0);
+        return n ? <button data-glist-print-list onClick={() => listPicked(sel)} style={{ height: 46, borderRadius: 14, border: `1.5px solid ${NL.NAVY}`, background: "#fff", color: NL.NAVY, fontSize: 15, fontWeight: 700, fontFamily: NLT.FONT }}>
+          Put them on {day === today ? "today's" : `${dayName(day)}'s`} list · {n} size{n === 1 ? "" : "s"} · {fmtH(mm / rate + 20 / 60 + (n - 1) * 5 / 60)}</button> : null; } : null} />}
     {screen === "sizes" && <>
       {dieSizes.map(s => { const ids = picks[s.size] || [], on = ids.length > 0; const all = [...s.orders.entries()]; const tot = all.reduce((t, [, m]) => t + m, 0); const m = ids.reduce((t, id) => t + (s.orders.get(id) || 0), 0);
         const left = all.filter(([id]) => !ids.includes(id));
@@ -33449,20 +33383,78 @@ function NLGlueList({ data, setData, plan, now, days, startDay, onClose }) {
   </div>, document.body);
 }
 
-/* PRINT FOR ORDERS — BONDING (admin, 15 Dec 2026: "I'd like to have the same printable functionality as glue line on bonding where it
-   tells me what I can make from an order"). The glue line's Print for orders, for the bonding line: pick a width, tick the main
-   order, then the orders on its sizes (Same sizes only or Whole order) or any other order (all its sizes). The sheet lists, size
-   by size, the boxes each order can bond off the reel rack now (and tomorrow, off a reel glued today) and the reels to fetch,
-   then what those orders still wait on the glue line for. Read from the same figures as the order page's Reel rack list
-   (orderMakePlan → orderStageLists, one needs engine), so the sheet and the order page can't disagree. Nothing here writes. */
+/* PRINT FOR ORDERS — ONE PLAIN LIST, GLUE LINE AND BONDING (admin, 22 Dec 2026, photo of bonding's: "doesn't always give the orders to
+   choose from you want … overly complicated for what should be a simple list aggregator"). Two faults: bonding left out any order with
+   nothing on a reel yet (every size still waiting on the glue line), and the first tick became a "main order" that moved the rest into
+   groups with their own Same sizes / Whole order buttons. Now: every live order, in one list that never moves; tick any; the sizes
+   they add up to show beside it, and a size can be left off. The 2 Dec / 15 Dec asks are kept as ONE choice for the whole sheet, there
+   when two or more are ticked: every size, or only the sizes one of them needs. An order with nothing to do is listed and says so.
+   sizes: [{ key, label, width: "7"|"10"|"12"|"", orders: Map(orderId → …) }] in sheet order. Nothing here writes. */
+function printOrdersName(data, id) { const o = (data.orders || []).find(x => x && x.id === id); return o ? String(o.customer || "").replace(/\s+(Manufacturing Company|GmbH|SAS|Ltd|Limited|Inc)\b.*$/i, "").replace(/^Insumos Graficos\s+/i, "") : ""; }
+function PrintForOrders({ data, sizes, hook, amount, say, none, noun, noteOf = () => "", subOf = null, problems = [], onPrint, extra = null }) {
+  const [pick, setPick] = useState([]); const [width, setWidth] = useState(null); const [only, setOnly] = useState(null); const [off, setOff] = useState([]);
+  const at = (k, v) => ({ [`${hook}-${k}`]: v });
+  const name = (id) => printOrdersName(data, id) || id;
+  const inW = sizes.filter(z => !width || z.width === width);
+  const live = (data.orders || []).filter(o => o && !o.deleted && isLiveWork(o)).sort((a, b) => String(a.id).localeCompare(String(b.id), "en", { numeric: true }));
+  const totalOf = (id) => inW.reduce((t, z) => t + (z.orders.has(id) ? amount(z, id) : 0), 0);
+  const has = (id) => inW.some(z => z.orders.has(id));
+  const ids = pick.filter(has), onlyId = ids.length > 1 && ids.includes(only) ? only : null;
+  const listed = inW.filter(z => ids.some(id => z.orders.has(id)) && (!onlyId || z.orders.has(onlyId))).map(z => ({ ...z, ids: ids.filter(id => z.orders.has(id)) }));
+  const zs = listed.filter(z => !off.includes(z.key));
+  const usedIds = ids.filter(id => zs.some(z => z.ids.includes(id)));
+  const total = zs.reduce((t, z) => t + z.ids.reduce((a, id) => a + amount(z, id), 0), 0);
+  const nm = (id) => `${id} ${name(id)}`;
+  const rest = usedIds.filter(id => id !== onlyId);
+  const sel = { ids: usedIds, zs, width, names: onlyId ? `${nm(onlyId)}${rest.length ? `, with ${rest.map(nm).join(", ")} on the same sizes` : ""}` : usedIds.map(nm).join(", ") };
+  const card = { background: "#fff", border: `1px solid ${NL.LINE}`, borderRadius: 16, overflow: "hidden" }, head = { fontSize: 13, fontWeight: 700, color: NL.SUB, margin: "0 4px 6px" };
+  const chip = (on) => ({ minHeight: 40, padding: "0 14px", borderRadius: 12, border: on ? "1.5px solid transparent" : `1.5px solid ${NL.LINE}`, background: on ? NL.NAVY : "#fff", color: on ? "#fff" : NL.INK, fontSize: 14, fontWeight: 700, fontFamily: NLT.FONT });
+  const box = (on) => <span aria-hidden="true" style={{ width: 24, height: 24, borderRadius: 7, boxSizing: "border-box", border: on ? 0 : "2px solid #9AA5BC", background: on ? NL.NAVY : "#fff", color: "#fff", fontSize: 15, fontWeight: 700, display: "flex", alignItems: "center", justifyContent: "center", flex: "none" }}>{on ? "✓" : ""}</span>;
+  const rowSt = (k, on) => ({ display: "flex", width: "100%", alignItems: "center", gap: 10, padding: "11px 14px", border: 0, borderTop: k ? `1px solid ${NL.LINE}` : 0, background: on ? "#EDF1FB" : "#fff", textAlign: "left", color: NL.INK, fontFamily: NLT.FONT });
+  const col = { flex: "1 1 320px", minWidth: 0 };
+  return (<>
+    <div {...at("widths", "")} style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>{[[null, "Every width"], ["7", "7 mm"], ["10", "10 mm"], ["12", "12 mm"]].map(([w, t]) =>
+      <button key={t} {...at("width", w || "all")} aria-pressed={width === w} onClick={() => { nlHaptic(); setWidth(w); }} style={chip(width === w)}>{t}</button>)}</div>
+    {problems.length > 0 && <div {...at("problems", "")} style={{ ...card, padding: "10px 12px", border: "2px solid #B42318", background: "#FDECEA", fontSize: 14, color: "#7A1A12" }}>{problems.map((x, k) => <div key={k}>{x}</div>)}</div>}
+    <div style={{ display: "flex", flexWrap: "wrap", gap: 16, alignItems: "flex-start" }}>
+      <div style={col}>
+        <div style={head}>Tick the orders</div>
+        <div {...at("orders", live.length)} style={card}>{live.length === 0 && <div style={{ padding: 14, fontSize: 15, color: NL.SUB }}>No live orders.</div>}
+          {live.map((o, k) => { const can = has(o.id), on = can && pick.includes(o.id), note = noteOf(o.id);
+            return <button key={o.id} {...at("order", o.id)} disabled={!can} aria-pressed={on} onClick={() => { nlHaptic(); setPick(p => p.includes(o.id) ? p.filter(x => x !== o.id) : [...p, o.id]); }} style={rowSt(k, on)}>
+              {can ? box(on) : <span style={{ width: 24, flex: "none" }} />}
+              <span style={{ flex: 1, minWidth: 0 }}><span style={{ fontSize: 15.5, fontWeight: 600, color: can ? NL.INK : NL.SUB }}>{name(o.id)}</span> <span style={{ fontSize: 13, color: NL.SUB, whiteSpace: "nowrap" }}>{o.id}</span>
+                {note && <span style={{ display: "block", fontSize: 12.5, color: NL.AMBERTXT }}>{note}</span>}</span>
+              <span style={{ fontSize: 13.5, fontWeight: can ? 700 : 400, color: can ? NL.INK : NL.SUB, whiteSpace: "nowrap", textAlign: "right" }}>{can ? say(totalOf(o.id)) : width ? `no ${width} mm` : none}
+                {can && subOf && <span style={{ display: "block", fontSize: 12.5, fontWeight: 400, color: NL.SUB }}>{subOf(o.id, inW)}</span>}</span></button>; })}</div>
+      </div>
+      <div style={col}>
+        <div style={head}>{listed.length ? "What prints" : "What prints shows here"}</div>
+        {ids.length > 1 && <div {...at("scope", "")} style={{ display: "flex", flexWrap: "wrap", gap: 8, marginBottom: 8 }}>
+          <button {...at("only", "all")} aria-pressed={!onlyId} onClick={() => { nlHaptic(); setOnly(null); }} style={chip(!onlyId)}>Every size</button>
+          {ids.map(id => <button key={id} {...at("only", id)} aria-pressed={onlyId === id} onClick={() => { nlHaptic(); setOnly(id); }} style={chip(onlyId === id)}>Only {name(id)}'s sizes</button>)}</div>}
+        {listed.length > 0 && <div {...at("sizes", zs.length)} style={card}>{listed.map((z, k) => { const on = !off.includes(z.key);
+          return <button key={z.key} {...at("size", z.label)} aria-pressed={on} onClick={() => { nlHaptic(); setOff(x => on ? [...x, z.key] : x.filter(y => y !== z.key)); }} style={{ ...rowSt(k, false), opacity: on ? 1 : 0.55 }}>
+            {box(on)}<span style={{ flex: 1, minWidth: 0 }}><span style={{ fontSize: 15, fontWeight: 600 }}>{z.label}</span>
+              {ids.length > 1 && <span style={{ display: "block", fontSize: 12.5, color: NL.SUB }}>{z.ids.map(id => `${name(id)} ${say(amount(z, id))}`).join(" · ")}</span>}</span>
+            <b style={{ fontSize: 14.5, whiteSpace: "nowrap" }}>{say(z.ids.reduce((t, id) => t + amount(z, id), 0))}</b></button>; })}</div>}
+      </div></div>
+    <div style={{ position: "sticky", bottom: 0, display: "flex", flexDirection: "column", gap: 8, padding: "10px 0", background: NL.PANEL }}>
+      <button {...at("go", "")} disabled={!zs.length} onClick={() => onPrint(sel)} style={{ minHeight: 54, borderRadius: 14, border: 0, background: zs.length ? NL.NAVY : "#C5CBD6", color: zs.length ? "#fff" : NL.INK, fontSize: "clamp(14.5px, 3.9vw, 16.5px)", fontWeight: 700, fontFamily: NLT.FONT }}>
+        {zs.length ? `Print the ${noun}${width ? ` · ${width} mm` : ""} · ${usedIds.length} order${usedIds.length === 1 ? "" : "s"} · ${say(total)}` : "Tick an order to print"}</button>
+      {extra && zs.length > 0 && extra(sel)}</div>
+  </>);
+}
+/* BONDING'S (15 Dec 2026): each order's whole need, what bonds off the reel rack now or tomorrow, and what waits on the glue line. Read
+   from the same figures as the order page's Reel rack list (orderMakePlan → orderStageLists, one needs engine), so they can't disagree. */
 function NLBondPrint({ data, onClose }) {
-  const [pick, setPick] = useState([]); const [whole, setWhole] = useState([]); const [width, setWidth] = useState(null);
   const base = useMemo(() => { const problems = [];
     let E = null; try { E = lineNeeds(data); } catch (e) { problems.push(`The reel share-out couldn't be worked out (${String((e && e.message) || e)}) — tell admin.`); }
     let plans = new Map(); try { plans = orderMakePlan(data); } catch (e) { problems.push(`The orders' make lists couldn't be worked out (${String((e && e.message) || e)}) — tell admin.`); }
-    const sizes = new Map(), glue = [];
+    const sizes = new Map(), notReel = new Map();
     for (const [id, plan] of plans) { const o = (data.orders || []).find(x => x && x.id === id); if (!o || !plan) continue;
       let L = null; try { L = orderStageLists(data, o, plan, E); } catch (e) { problems.push(`${id}: its list couldn't be worked out (${String((e && e.message) || e)}).`); continue; }
+      if ((L.notGlued || []).length) notReel.set(id, L.notGlued.filter(x => x.boxes > 0));   /* rubber and the like: made without a reel, so said, not left out */
       /* every size the order still needs, not just what bonds now (admin, 21 Dec 2026) — what waits on the glue line is on its row */
       for (const r of L.reelRows) { const n = (Number(r.boxes) || 0) + (Number(r.later) || 0); if (!(n > 0) && !(Number(r.glue) > 0)) continue;
         if (!sizes.has(r.label)) sizes.set(r.label, { key: r.label, label: r.label, width: widthMmFor(r.label), guessed: false, orders: new Map() });
@@ -33470,81 +33462,32 @@ function NLBondPrint({ data, onClose }) {
         cur.now += Number(r.boxes) || 0; cur.later += Number(r.later) || 0; cur.need += Number(r.need) || n; cur.glue += Number(r.glue) || 0; cur.glueM += Number(r.glueM) || 0;
         for (const x of r.reels) if (!cur.reels.some(y => y.code === x.code)) cur.reels.push(x);
         z.orders.set(id, cur); z.guessed = z.guessed || !!r.guessed; }
-      for (const g of L.glueRows) if (Number(g.boxes) > 0) glue.push({ id, label: g.label, width: widthMmFor(g.label), boxes: Number(g.boxes) || 0 }); }
-    return { sizes: [...sizes.values()], glue, problems }; }, [data]);
-  const inWidth = (w) => !width || w === Number(width);
-  const custName = (id) => { const o = (data.orders || []).find(x => x.id === id); return o ? String(o.customer || "").replace(/\s+(Manufacturing Company|GmbH|SAS|Ltd|Limited|Inc)\b.*$/i, "").replace(/^Insumos Graficos\s+/i, "") : ""; };
-  const fullName = (id) => { const o = (data.orders || []).find(x => x.id === id); return o ? String(o.customer || "") : ""; };
-  const sizesIn = base.sizes.filter(z => inWidth(z.width));
-  const boxesOf = (id, keys) => sizesIn.reduce((t, z) => { if (keys && !keys.has(z.key)) return t; const v = z.orders.get(id); return t + (v ? v.now + v.later : 0); }, 0);
-  const orders = useMemo(() => { const ids = new Set(); for (const z of sizesIn) for (const [id, v] of z.orders) if (v.now + v.later > 0) ids.add(id);
-    return [...ids].sort((a, b) => String(a).localeCompare(String(b))); }, [base, width]);
-  const sizesOf = (id) => new Set(sizesIn.filter(z => z.orders.has(id)).map(z => z.key));
-  const mainId = pick[0] || null; const mainSizes = sizesOf(mainId);
-  const sharedWith = (id) => (!mainId || id === mainId) ? [] : [...sizesOf(id)].filter(k => mainSizes.has(k));
-  const allowedFor = (id) => { if (id === mainId || whole.includes(id)) return null; const sh = sharedWith(id); return sh.length ? new Set(sh) : null; };
+    }
+    return { sizes: [...sizes.values()], notReel, problems }; }, [data]);
   const wOrd = (w) => w === 12 ? 0 : w === 10 ? 1 : w === 7 ? 2 : 3;
-  const items = (ids) => { const allow = new Map(ids.map(id => [id, allowedFor(id)]));
-    return sizesIn.slice().sort((a, b) => wOrd(a.width) - wOrd(b.width) || a.label.localeCompare(b.label, "en", { numeric: true })).map(z => {
-      const mine = ids.filter(id => z.orders.has(id) && (!allow.get(id) || allow.get(id).has(z.key))); if (!mine.length) return null;
-      const reels = []; for (const id of mine) for (const r of z.orders.get(id).reels) if (!reels.some(x => x.code === r.code)) reels.push(r);
-      const sum = (f) => mine.reduce((t, id) => t + (Number(z.orders.get(id)[f]) || 0), 0);
-      return { label: z.label, width: z.width, guessed: z.guessed, now: sum("now"), later: sum("later"), need: sum("need"), glue: sum("glue"), glueM: sum("glueM"),
-        orders: mine.map(id => { const v = z.orders.get(id); return { id, customer: fullName(id), now: v.now, later: v.later, need: v.need, glue: v.glue, glueM: v.glueM }; }), reels }; }).filter(Boolean); };
-  const picked = items(pick); const pickedNow = picked.reduce((t, x) => t + x.now, 0), pickedLater = picked.reduce((t, x) => t + x.later, 0);
-  const print = () => { if (!pick.length) return; nlHaptic();
-    const alsoIds = pick.filter(id => allowedFor(id)), restIds = pick.filter(id => !allowedFor(id));
-    const names = restIds.map(id => `${id} ${custName(id)}`).join(", ") + (alsoIds.length ? `, with ${alsoIds.map(id => `${id} ${custName(id)}`).join(", ")} on the same sizes` : "");
-    /* what waits on the glue line is on each size's own row now, so it isn't listed twice under the table */
-    printLabelDoc(bondOrdersSheetDoc(picked, { title: `Bonding${width ? ` — ${width} mm` : ""} — ${names}`, sub: width ? `the ${width} mm sizes these orders need, and what bonds off the reel rack now` : "what these orders need, and what bonds off the reel rack now", problems: base.problems })); };
-  const head = { fontSize: 12, fontWeight: 700, letterSpacing: 1, color: NL.SUB };
-  const card = { background: "#fff", border: `1px solid ${NL.LINE}`, borderRadius: 16 };
+  const sizes = useMemo(() => base.sizes.slice().sort((a, b) => wOrd(a.width) - wOrd(b.width) || a.label.localeCompare(b.label, "en", { numeric: true })).map(z => ({ ...z, mm: z.width, width: z.width ? String(z.width) : "" })), [base]);
+  const fullName = (id) => { const o = (data.orders || []).find(x => x.id === id); return o ? String(o.customer || "") : ""; };
+  const print = ({ zs, width, names }) => { nlHaptic();
+    const items = zs.map(z => { const vs = z.ids.map(id => ({ id, v: z.orders.get(id) })), reels = [];
+      for (const { v } of vs) for (const r of v.reels) if (!reels.some(x => x.code === r.code)) reels.push(r);
+      const sum = (f) => vs.reduce((t, { v }) => t + (Number(v[f]) || 0), 0);
+      return { label: z.label, width: z.mm, guessed: z.guessed, now: sum("now"), later: sum("later"), need: sum("need"), glue: sum("glue"), glueM: sum("glueM"),
+        orders: vs.map(({ id, v }) => ({ id, customer: fullName(id), now: v.now, later: v.later, need: v.need, glue: v.glue, glueM: v.glueM })), reels }; });
+    printLabelDoc(bondOrdersSheetDoc(items, { title: `Bonding${width ? ` — ${width} mm` : ""} — ${names}`, sub: "what these orders need, and what bonds off the reel rack now", problems: base.problems })); };
   const fmt = (n) => Math.round(Number(n) || 0).toLocaleString("en-GB");
-  const lab = (keys) => [...keys].sort((a, b) => a.localeCompare(b, "en", { numeric: true })).join(" · ");
-  const row = (id, k, kind) => { const on = pick.includes(id); const sh = kind === "same" ? sharedWith(id) : []; const isWhole = kind === "same" && whole.includes(id);
-    const n = kind === "same" && !isWhole ? boxesOf(id, new Set(sh)) : boxesOf(id);
-    const untick = () => { if (id === mainId) setWhole([]); else setWhole(w => w.filter(x => x !== id)); };
-    const scope = (val, t) => { const sel = isWhole === val; return <button key={t} data-bprint-scope={`${id}:${val ? "whole" : "same"}`} aria-pressed={sel}
-      onClick={() => { nlHaptic(); setWhole(w => val ? (w.includes(id) ? w : [...w, id]) : w.filter(x => x !== id)); }}
-      style={{ flex: 1, height: 36, borderRadius: 10, border: sel ? 0 : `1.5px solid ${NL.LINE}`, background: sel ? NL.NAVY : "#fff", color: sel ? "#fff" : NL.INK, fontSize: 13.5, fontWeight: 700, fontFamily: NLT.FONT }}>{t}</button>; };
-    return <React.Fragment key={id}><button data-bprint-order={id} data-bprint-kind={kind} aria-pressed={on} onClick={() => { nlHaptic(); if (on) untick(); setPick(p => on ? (id === mainId ? [] : p.filter(x => x !== id)) : [...p, id]); }}
-      style={{ display: "flex", width: "100%", alignItems: "center", gap: 10, padding: "12px 14px", border: 0, borderTop: k ? `1px solid ${NL.LINE}` : 0, background: on ? "#F2F5FC" : "#fff", textAlign: "left", color: NL.INK, fontFamily: NLT.FONT }}>
-      <span aria-hidden="true" style={{ width: 24, height: 24, borderRadius: 7, border: on ? 0 : "2px solid #C5CBD6", background: on ? NL.NAVY : "#fff", color: "#fff", fontSize: 15, fontWeight: 700, display: "flex", alignItems: "center", justifyContent: "center", flex: "none" }}>{on ? "✓" : ""}</span>
-      <span style={{ flex: 1, minWidth: 0 }}><span style={{ fontSize: 15.5, fontWeight: 600 }}>{custName(id) || id}</span> <span style={{ fontSize: 13, color: NL.SUB }}>{id}</span>
-        {kind === "main" && <span style={{ display: "block", fontSize: 12.5, color: NL.SUB, marginTop: 2 }}>{lab(mainSizes)}</span>}
-        {kind === "same" && <span data-bprint-shared={id} style={{ display: "block", fontSize: 12.5, color: NL.NAVY, marginTop: 2 }}>{isWhole ? "Whole order — every size it can bond" : lab(sh)}</span>}</span>
-      <span style={{ fontSize: 13, fontWeight: 600, color: NL.SUB, whiteSpace: "nowrap" }}>{fmt(n)} box{Math.round(n) === 1 ? "" : "es"}</span></button>
-      {kind === "same" && on && <div data-bprint-scopes={id} style={{ display: "flex", gap: 8, padding: "0 14px 12px 48px", background: "#F2F5FC" }}>{scope(false, "Same sizes only")}{scope(true, "Whole order")}</div>}</React.Fragment>; };
-  const body = (() => { if (!orders.length) return <div style={{ ...card, padding: 16, fontSize: 15, color: NL.SUB }}>{width ? `No order can bond ${width} mm off the reel rack yet.` : "No order can bond anything off the reel rack yet."}</div>;
-    if (!mainId) return <><div style={{ ...head, margin: "4px 4px 0" }}>TICK THE MAIN ORDER FIRST</div><div style={{ ...card, overflow: "hidden" }}>{orders.map((id, k) => row(id, k, "all"))}</div></>;
-    const same = orders.filter(id => id !== mainId && sharedWith(id).length).sort((a, b) => sharedWith(b).length - sharedWith(a).length || String(a).localeCompare(String(b)));
-    const rest = orders.filter(id => id !== mainId && !sharedWith(id).length);
-    return <>
-      <div style={{ ...head, margin: "4px 4px 0" }}>MAIN ORDER</div>
-      <div data-bprint-main={mainId} style={{ ...card, overflow: "hidden", border: `2px solid ${NL.NAVY}` }}>{row(mainId, 0, "main")}</div>
-      <div style={{ ...head, margin: "8px 4px 0" }}>ON THE SAME SIZES — TICK WHICH TO MAKE TOO, THEN SAME SIZES OR WHOLE ORDER</div>
-      <div data-bprint-same={same.length} style={{ ...card, overflow: "hidden" }}>{same.length ? same.map((id, k) => row(id, k, "same"))
-        : <div style={{ padding: "12px 14px", fontSize: 14, color: NL.SUB }}>No other order can bond {mainId}'s sizes{width ? ` (${width} mm)` : ""}.</div>}</div>
-      {rest.length > 0 && <><div style={{ ...head, margin: "8px 4px 0" }}>OTHER ORDERS — A TICK ADDS ALL THEIR SIZES</div>
-        <div style={{ ...card, overflow: "hidden" }}>{rest.map((id, k) => row(id, k, "other"))}</div></>}
-      <div style={{ fontSize: 12.5, color: NL.SUB, padding: "0 4px" }}>Untick the main order to start again.</div></>; })();
+  const nowOf = (id, zs) => { let now = 0, later = 0; for (const z of zs) { const v = z.orders.get(id); if (v) { now += v.now; later += v.later; } }
+    return `${now > 0 ? `${fmt(now)} can bond now` : "none can bond yet"}${later > 0 ? ` · ${fmt(later)} tomorrow` : ""}`; };
   return ReactDOM.createPortal(<div data-bprint style={{ position: "fixed", inset: 0, zIndex: 1150, background: NL.PANEL, display: "flex", flexDirection: "column", fontFamily: NLT.FONT, color: NL.INK }}>
     <div style={{ background: NL.NAVY, color: "#fff", padding: "calc(12px + env(safe-area-inset-top, 0px)) 16px 14px", flex: "none" }}>
-      <div style={{ display: "flex", alignItems: "center", gap: 10, maxWidth: 640, margin: "0 auto" }}>
+      <div style={{ display: "flex", alignItems: "center", gap: 10, maxWidth: 1040, margin: "0 auto" }}>
         <button data-bprint-back onClick={() => { nlHaptic(); onClose(); }} style={{ height: 36, padding: "0 12px", borderRadius: 18, border: 0, background: "rgba(255,255,255,.14)", color: "#fff", fontSize: 14, fontWeight: 600, fontFamily: NLT.FONT }}>‹ Plan</button>
         <div style={{ flex: 1, textAlign: "right", fontSize: 13.5, opacity: .8 }}>Bonding</div></div>
-      <div style={{ maxWidth: 640, margin: "0 auto" }}>
+      <div style={{ maxWidth: 1040, margin: "0 auto" }}>
         <div style={{ fontSize: 24, fontWeight: 700, marginTop: 10, letterSpacing: -0.3 }}>Print for orders</div>
-        <div style={{ fontSize: 13.5, opacity: .8, marginTop: 2 }}>What these orders can bond off the reel rack</div></div></div>
-    <div style={{ flex: 1, overflowY: "auto", WebkitOverflowScrolling: "touch" }}><div style={{ maxWidth: 640, margin: "0 auto", padding: "12px 14px 24px", display: "flex", flexDirection: "column", gap: 10 }}>
-      <div style={{ fontSize: 14, color: NL.SUB, lineHeight: 1.4, padding: "0 2px" }}>Pick a width, then tick the main order — the orders that can bond the same sizes show under it to tick too. The sheet lists the sizes with the boxes for each order and the reels to fetch, then what's still waiting on the glue line.</div>
-      <div data-bprint-widths style={{ display: "flex", gap: 8 }}>{[[null, "Every width"], ["7", "7 mm"], ["10", "10 mm"], ["12", "12 mm"]].map(([w, t]) => { const on = width === w;
-        return <button key={t} data-bprint-width={w || "all"} aria-pressed={on} onClick={() => { nlHaptic(); setWidth(w); setPick(p => p.filter(id => base.sizes.some(z => (!w || z.width === Number(w)) && z.orders.has(id)))); }}
-          style={{ flex: 1, height: 44, borderRadius: 12, border: on ? 0 : `1.5px solid ${NL.LINE}`, background: on ? NL.NAVY : "#fff", color: on ? "#fff" : NL.INK, fontSize: 14.5, fontWeight: 700, fontFamily: NLT.FONT }}>{t}</button>; })}</div>
-      {base.problems.length > 0 && <div data-bprint-problems style={{ ...card, padding: "10px 12px", border: "2px solid #B42318", background: "#FDECEA", fontSize: 13.5, color: "#7A1A12" }}>{base.problems.map((x, k) => <div key={k}>{x}</div>)}</div>}
-      {body}
-      <button data-bprint-go disabled={!pick.length} onClick={print} style={{ height: 54, borderRadius: 14, border: 0, background: pick.length ? NL.NAVY : "#C5CBD6", color: "#fff", fontSize: 16.5, fontWeight: 700, fontFamily: NLT.FONT }}>
-        {pick.length ? `🖨 Print the bonding sheet${width ? ` · ${width} mm` : ""} · ${pick.length} order${pick.length === 1 ? "" : "s"} · ${fmt(pickedNow)} box${Math.round(pickedNow) === 1 ? "" : "es"}${pickedLater > 0 ? ` + ${fmt(pickedLater)} tomorrow` : ""}` : "Tick the main order"}</button>
+        <div style={{ fontSize: 13.5, opacity: .8, marginTop: 2 }}>Tick the orders you want</div></div></div>
+    <div style={{ flex: 1, overflowY: "auto", WebkitOverflowScrolling: "touch" }}><div style={{ maxWidth: 1040, margin: "0 auto", padding: "12px 14px 24px", display: "flex", flexDirection: "column", gap: 10 }}>
+      <PrintForOrders data={data} sizes={sizes} hook="data-bprint" noun="bonding sheet" amount={(z, id) => z.orders.get(id).need} say={(n) => `${fmt(n)} box${Math.round(n) === 1 ? "" : "es"}`}
+        none="nothing off a reel" noteOf={(id) => { const l = base.notReel.get(id) || []; return l.length ? `Not off a reel, so not on this sheet: ${l.map(x => `${fmt(x.boxes)} × ${x.label}`).join(", ")}` : ""; }} subOf={nowOf} problems={base.problems} onPrint={print} />
     </div></div></div>, document.body);
 }
 
